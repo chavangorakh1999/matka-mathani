@@ -11,10 +11,15 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 type Props = {
   id?: string;
-  /** Frame URL patterns with `{n}`; desktop is used at 768px and wider. */
-  frames: { desktop: string; mobile: string; count: number };
-  /** When true, this chapter's loading drives the preloader. */
+  /**
+   * Frame URL patterns with `{n}`; desktop is used at 768px and wider. Without a mobile set,
+   * phones get the desktop frames cropped around `mobileFocusX` (0 = left, 1 = right).
+   */
+  frames: { desktop: string; mobile?: string; count: number; mobileFocusX?: number };
+  /** When true, this chapter's loading drives the preloader and starts immediately. */
   reportsLoading?: boolean;
+  /** Heading level of the chapter title: 1 for the first chapter, 2 after it. */
+  headingLevel?: 1 | 2;
   eyebrow: string;
   title: ReactNode;
   titleId: string;
@@ -30,7 +35,17 @@ const DESKTOP = '(min-width: 768px)';
  * The section is tall; the stage inside is CSS-sticky. One scrubbed GSAP timeline maps scroll to:
  * the film over the first 85%, then the text and mist veil easing in from 62%.
  */
-export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titleId, narration, length = 4.2 }: Props) {
+export function ScrollChapter({
+  id,
+  frames,
+  reportsLoading,
+  headingLevel = 2,
+  eyebrow,
+  title,
+  titleId,
+  narration,
+  length = 4.2,
+}: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const seqRef = useRef<FrameSequence | null>(null);
@@ -49,11 +64,33 @@ export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titl
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  // Later chapters wait until the visitor is about two screens away before loading.
+  const [near, setNear] = useState(Boolean(reportsLoading));
+  useEffect(() => {
+    if (near || !sectionRef.current) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '200% 0px' },
+    );
+    io.observe(sectionRef.current);
+    return () => io.disconnect();
+  }, [near]);
+
   // Load the frames into the canvas.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || desktop === null) return;
-    const seq = new FrameSequence(canvas, { pattern: desktop ? frames.desktop : frames.mobile, count: frames.count });
+    if (!canvas || desktop === null || !near) return;
+    const useMobileSet = !desktop && Boolean(frames.mobile);
+    const seq = new FrameSequence(canvas, {
+      pattern: useMobileSet ? frames.mobile! : frames.desktop,
+      count: frames.count,
+      focusX: desktop || useMobileSet ? 0.5 : (frames.mobileFocusX ?? 0.5),
+    });
     seqRef.current = seq;
     seq.resize();
 
@@ -61,7 +98,9 @@ export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titl
     window.addEventListener('resize', onResize);
 
     seq
-      .load((loaded, total) => reportsLoading && report(loaded / total))
+      .load((loaded, total) => {
+        if (reportsLoading) report(loaded / total);
+      })
       .then(() => {
         if (reduced) seq.draw(frames.count - 1, true);
         if (reportsLoading) finish();
@@ -73,7 +112,7 @@ export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titl
       seq.destroy();
       seqRef.current = null;
     };
-  }, [desktop, reduced, frames.desktop, frames.mobile, frames.count, reportsLoading, report, finish]);
+  }, [desktop, reduced, near, frames.desktop, frames.mobile, frames.mobileFocusX, frames.count, reportsLoading, report, finish]);
 
   // Scroll-driven timeline.
   useGSAP(
@@ -107,6 +146,8 @@ export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titl
     { scope: sectionRef, dependencies: [reduced, frames.count] },
   );
 
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
+
   return (
     <section
       ref={sectionRef}
@@ -120,9 +161,9 @@ export function ScrollChapter({ id, frames, reportsLoading, eyebrow, title, titl
         <div className="chapter-veil" aria-hidden="true" />
         <div className="chapter-copy">
           <p className="eyebrow-pill">{eyebrow}</p>
-          <h1 className="chapter-title display-xl" id={titleId}>
+          <Heading className="chapter-title display-xl" id={titleId}>
             {title}
-          </h1>
+          </Heading>
           <p className="chapter-text narration">{narration}</p>
         </div>
         <p className="scroll-hint" aria-hidden="true">

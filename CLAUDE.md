@@ -24,6 +24,8 @@ Read these before building:
 | `assets/video/ch1-mobile.mp4` | Chapter 1, 720x1280 vertical, same scene. |
 | `public/frames/ch1-desktop/frame_001..120.webp` | Desktop scroll frames, 12 fps extraction. |
 | `public/frames/ch1-mobile/frame_001..120.webp` | Mobile scroll frames. |
+| `assets/video/ch2-desktop.mp4` | Chapter 2, 1280x720, 10 s. Inside the shed at sunrise: a woman milks the cow into a brass bucket while the calf stands beside her. |
+| `public/frames/ch2-desktop/frame_001..120.webp` | Chapter 2 desktop frames. No vertical video yet: phones crop these at `mobileFocusX: 0.8` (the milker and the calf). |
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
@@ -44,9 +46,9 @@ Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapte
 
 - `app/layout.tsx`: fonts via `next/font` (Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, chapter 1, chapter 2 placeholder.
+- `app/page.tsx`: preloader, header, chapters 1 and 2, chapter 3 placeholder.
 - `components/SmoothScroll.tsx`: Lenis driven by the GSAP ticker, feeding ScrollTrigger; scroll is held until the preloader finishes.
-- `components/ScrollChapter.tsx`: reusable scroll scene. The section is tall and the stage CSS-sticky; one scrubbed GSAP timeline plays the frames over the first 85% and eases in the mist veil and text from 62%. Picks the desktop or mobile frame set by viewport; reduced motion shows the last frame with the text.
+- `components/ScrollChapter.tsx`: reusable scroll scene. The section is tall and the stage CSS-sticky; one scrubbed GSAP timeline plays the frames over the first 85% and eases in the mist veil and text from 62%. Picks the desktop or mobile frame set by viewport (or crops the desktop set at `mobileFocusX` when there is no mobile set); later chapters start loading when the visitor is about two screens away; reduced motion shows the last frame with the text.
 - `components/Preloader.tsx` + `components/LoadProgress.tsx`: the clay pot fills as chapter 1's frames load.
 - `lib/frame-sequence.ts`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling.
 - `prototype/`: the earlier dependency-free version of the same page, kept as a visual reference (`python3 -m http.server 8765` from the repo root, open /prototype/).
@@ -56,4 +58,5 @@ The Next.js code was written in a workspace without npm access, so it has not be
 ## Status
 
 - Done: story, design system, chapter 1 video and frames (desktop + mobile), Next.js + GSAP + Lenis app with the preloader and chapter 1 (not yet built or run).
-- Next: install, run and fix; chapter 2 (the calf first, then milk in a brass bucket, shown indirectly); then the shop.
+- Chapter 2 is in with desktop frames. Open question: this video shows the milker's face, which the "hands, arms or backs only" rule excludes; keep or regenerate is the owner's call.
+- Next: install, run and fix; a vertical chapter 2 video; chapter 3 (the slow boil); then the shop.

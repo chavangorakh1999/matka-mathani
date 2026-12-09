@@ -7,6 +7,8 @@ export type FrameSequenceOptions = {
   /** URL pattern containing `{n}`, e.g. "/frames/ch1-desktop/frame_{n}.webp" (1-based, zero-padded to 3). */
   pattern: string;
   count: number;
+  /** Horizontal focus for the cover crop, 0 = left edge, 0.5 = centre, 1 = right edge. */
+  focusX?: number;
 };
 
 export class FrameSequence {
@@ -70,7 +72,8 @@ export class FrameSequence {
     const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
     const w = img.naturalWidth * scale;
     const h = img.naturalHeight * scale;
-    this.ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+    const focusX = this.options.focusX ?? 0.5;
+    this.ctx.drawImage(img, (cw - w) * focusX, (ch - h) / 2, w, h);
   }
 
   destroy() {
