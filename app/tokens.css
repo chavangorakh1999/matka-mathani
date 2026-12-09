@@ -16,6 +16,27 @@
   --line-strong: #7d8a78;
   --focus-ring: var(--khet);
   --danger: #a3261b;
+  --field-dawn: #f3c98b;
+  --on-field-dawn: #13261b;
+  --on-field-dawn-muted: #3f4d43;
+  --field-milk: #fbfaf4;
+  --on-field-milk: #13261b;
+  --on-field-milk-muted: #4f5e53;
+  --field-clay: #9e4a22;
+  --on-field-clay: #fbf3e6;
+  --on-field-clay-muted: #f6e6d6;
+  --field-night: #0d2016;
+  --on-field-night: #f4f5ea;
+  --on-field-night-muted: #b3c0b1;
+  --field-lime: #d4e157;
+  --on-field-lime: #14492c;
+  --on-field-lime-muted: #2f5a36;
+  --field-butter: #f5e39a;
+  --on-field-butter: #13261b;
+  --on-field-butter-muted: #4f5e53;
+  --field-ghee: #e3a72f;
+  --on-field-ghee: #13261b;
+  --on-field-ghee-muted: #3d3420;
   --shadow-float: 0 10px 30px rgba(19, 38, 27, 0.12);
 }
 [data-theme="night"] {
@@ -35,6 +56,27 @@
   --line-strong: #6f8a72;
   --focus-ring: #d4e157;
   --danger: #f39486;
+  --field-dawn: #f3c98b;
+  --on-field-dawn: #13261b;
+  --on-field-dawn-muted: #3f4d43;
+  --field-milk: #fbfaf4;
+  --on-field-milk: #13261b;
+  --on-field-milk-muted: #4f5e53;
+  --field-clay: #9e4a22;
+  --on-field-clay: #fbf3e6;
+  --on-field-clay-muted: #f6e6d6;
+  --field-night: #0d2016;
+  --on-field-night: #f4f5ea;
+  --on-field-night-muted: #b3c0b1;
+  --field-lime: #d4e157;
+  --on-field-lime: #14492c;
+  --on-field-lime-muted: #2f5a36;
+  --field-butter: #f5e39a;
+  --on-field-butter: #13261b;
+  --on-field-butter-muted: #4f5e53;
+  --field-ghee: #e3a72f;
+  --on-field-ghee: #13261b;
+  --on-field-ghee-muted: #3d3420;
   --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 :root {
@@ -55,7 +97,11 @@
   --radius-pill: 999px;
   --font-sans: Mukta, system-ui, sans-serif;
   --font-story: "Tiro Devanagari Hindi", Georgia, serif;
+  --font-poster: Anton, Impact, "Arial Narrow", sans-serif;
 }
+.ghost-word { font-family: var(--font-poster); font-size: 300px; line-height: 0.8; font-weight: 400; letter-spacing: -0.01em; }
+.poster-title { font-family: var(--font-poster); font-size: 80px; line-height: 0.9; font-weight: 400; letter-spacing: 0; }
+.stat { font-family: var(--font-poster); font-size: 64px; line-height: 1; font-weight: 400; }
 .display-xl { font-family: var(--font-sans); font-size: 88px; line-height: 84px; font-weight: 500; letter-spacing: -0.035em; }
 .display-lg { font-family: var(--font-sans); font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.03em; }
 .heading { font-family: var(--font-sans); font-size: 36px; line-height: 38px; font-weight: 500; letter-spacing: -0.025em; }
@@ -65,4 +111,6 @@
 .label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
 .caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
 .counter { font-family: var(--font-sans); font-size: 80px; line-height: 80px; font-weight: 600; letter-spacing: -0.04em; }
+.micro { font-family: var(--font-sans); font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.14em; }
 .narration { font-family: var(--font-story); font-size: 22px; line-height: 32px; font-weight: 400; font-style: italic; }
+.accent { font-family: var(--font-story); font-size: 56px; line-height: 1; font-weight: 400; font-style: italic; }

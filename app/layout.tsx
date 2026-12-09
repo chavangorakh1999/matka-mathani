@@ -1,7 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Mukta, Tiro_Devanagari_Hindi } from 'next/font/google';
+import { Anton, Mukta, Tiro_Devanagari_Hindi } from 'next/font/google';
 import './tokens.css';
 import './globals.css';
+
+const anton = Anton({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-anton',
+  display: 'swap',
+});
 
 const mukta = Mukta({
   subsets: ['latin', 'devanagari'],
@@ -30,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="day" className={`${mukta.variable} ${tiro.variable}`}>
+    <html lang="en" data-theme="day" className={`${anton.variable} ${mukta.variable} ${tiro.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,0 +1,2 @@
+/* The prototype loads the app's own tokens.css and globals.css; next/font isn't available here, so name the families directly. */
+:root { --font-mukta: Mukta; --font-tiro: "Tiro Devanagari Hindi"; --font-anton: Anton; }

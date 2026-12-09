@@ -1,0 +1,25 @@
+{
+  "v": 3,
+  "assetGroups": {},
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-12-09T15:40:54Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "groups": [],
+  "lastChange": {
+    "at": "2026-12-09T18:05:00Z",
+    "by": "Claude",
+    "note": "Added chapter colour fields, Anton poster type, accent and micro styles, and the scroll-chapter composition rules; restyled ChapterTitle",
+    "via": "Claude chat"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "MatkaMathani",
+  "sections": {},
+  "title": "Matka & Mathani"
+}

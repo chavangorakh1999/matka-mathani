@@ -1,96 +1,66 @@
+// Prototype of the app's scroll chapters without GSAP: same timings as components/ScrollChapter.tsx.
 import { FrameSequence } from './frame-sequence.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
+const desktop = window.matchMedia('(min-width: 768px)').matches;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (t) => 1 - Math.pow(1 - t, 3);
 
-const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
-const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-
-/* ---------- Preloader ---------- */
 const preloader = document.getElementById('preloader');
 const potMilk = document.getElementById('pot-milk');
-const pctLabel = document.getElementById('preload-pct');
+const pct = document.getElementById('preload-pct');
 document.body.classList.add('is-loading');
+const setPreload = (f) => { pct.textContent = String(Math.round(f * 100)); potMilk.setAttribute('y', String(108 - 68 * f)); };
 
-function setPreload(fraction) {
-  const pct = Math.round(fraction * 100);
-  pctLabel.textContent = String(pct);
-  // The milk rect rises from y=108 (empty) to y=40 (full).
-  potMilk.setAttribute('y', String(108 - 68 * fraction));
-}
-
-function finishPreload() {
-  setPreload(1);
-  setTimeout(() => {
-    preloader.classList.add('is-done');
-    document.body.classList.remove('is-loading');
-  }, reduceMotion ? 0 : 350);
-}
-
-/* ---------- Scroll chapters ---------- */
-function setupChapter(section) {
-  const canvas = section.querySelector('.chapter-canvas');
-  const copy = section.querySelector('.chapter-copy');
-  const veil = section.querySelector('.chapter-veil');
-  const hint = section.querySelector('.scroll-hint');
-  const count = Number(section.dataset.frames);
-  const pattern = isDesktop() ? section.dataset.srcDesktop : section.dataset.srcMobile;
-  const seq = new FrameSequence(canvas, { pattern, count });
-
-  const progress = () => {
-    const rect = section.getBoundingClientRect();
-    const travel = section.offsetHeight - window.innerHeight;
-    return travel > 0 ? clamp(-rect.top / travel) : 1;
+const chapters = [...document.querySelectorAll('.chapter')].map((section) => {
+  const q = (s) => section.querySelector(s);
+  const useMobile = !desktop && section.dataset.mobile;
+  const seq = new FrameSequence(q('.chapter-canvas'), {
+    pattern: useMobile ? section.dataset.mobile : section.dataset.desktop,
+    count: Number(section.dataset.frames),
+    focusX: desktop || useMobile ? 0.5 : Number(section.dataset.mobileFocus || 0.5),
+  });
+  const parts = {
+    ghost: q('.chapter-ghost'), win: q('.chapter-window'), lines: section.querySelectorAll('.chapter-title > span'),
+    micro: q('.chapter-head .chapter-micro'), note: q('.chapter-note'), stat: q('.chapter-stat'), count: q('.js-count'), hint: q('.scroll-hint'),
   };
+  const countTo = Number(section.dataset.countTo || 0);
 
   const render = () => {
-    if (reduceMotion) {
-      seq.draw(count - 1, true);
-      return;
-    }
-    const p = progress();
-    // The film plays over the first 85% of the scroll; the rest holds the last frame under the text.
-    seq.draw(clamp(p / 0.85) * (count - 1));
-    // Text arrives over the last third, as Gauri opens her eyes.
-    const t = easeOut(clamp((p - 0.62) / 0.22));
-    copy.style.opacity = String(t);
-    copy.style.translate = `0 ${(1 - t) * 24}px`;
-    veil.style.opacity = String(t);
-    if (hint) hint.style.opacity = String(1 - clamp(p / 0.08));
+    const rect = section.getBoundingClientRect();
+    const vh = innerHeight;
+    if (reduceMotion) { seq.draw(seq.count - 1, true); return; }
+    const enter = clamp((vh - rect.top) / vh);              // section top travelling from the bottom of the screen to the top
+    const p = clamp(-rect.top / (section.offsetHeight - vh)); // progress while the stage is pinned
+    const e = ease(enter);
+    parts.win.style.scale = String(0.86 + 0.14 * e);
+    parts.ghost.style.opacity = String(0.28 * e);
+    parts.ghost.style.translate = `${-50 - 8 + 16 * p}% -50%`;
+    parts.micro.style.opacity = String(e);
+    parts.lines.forEach((el, i) => {
+      const t = ease(clamp(enter * 1.5 - 0.35 - i * 0.18));
+      el.style.opacity = String(t);
+      el.style.transform = `translateY(${(1 - t) * 48}px)`;
+    });
+    const n = ease(clamp((p - 0.3) / 0.2));
+    parts.note.style.opacity = String(n);
+    parts.stat.style.opacity = String(n);
+    if (parts.count) parts.count.textContent = String(Math.round(countTo * clamp(p / 0.85)));
+    if (parts.hint) parts.hint.style.opacity = String(1 - clamp(p / 0.06));
+    seq.draw(clamp(p / 0.85) * (seq.count - 1));
   };
-
   return { seq, render };
-}
-
-const chapters = [...document.querySelectorAll('.chapter')].map(setupChapter);
-const first = chapters[0];
+});
 
 let ticking = false;
-const onScroll = () => {
-  if (ticking) return;
-  ticking = true;
-  requestAnimationFrame(() => {
-    chapters.forEach((c) => c.render());
-    ticking = false;
-  });
-};
-
-const onResize = () => {
+const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { chapters.forEach((c) => c.render()); ticking = false; }); };
+chapters.forEach((c) => c.seq.resize());
+chapters[0].seq.load((l, t) => setPreload(l / t)).then(() => {
+  setPreload(1);
+  setTimeout(() => { preloader.classList.add('is-done'); document.body.classList.remove('is-loading'); }, 300);
   chapters.forEach((c) => c.seq.resize());
   onScroll();
-};
-
-// Size canvases before the first draw.
-chapters.forEach((c) => c.seq.resize());
-
-first.seq
-  .load((loaded, total) => setPreload(loaded / total))
-  .then(() => {
-    finishPreload();
-    onResize();
-    // Later chapters load in the background once chapter 1 is ready.
-    chapters.slice(1).forEach((c) => c.seq.load());
-  });
-
-window.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('resize', onResize);
+  chapters.slice(1).forEach((c) => c.seq.load().then(onScroll));
+});
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', () => { chapters.forEach((c) => c.seq.resize()); onScroll(); });

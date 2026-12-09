@@ -34,10 +34,13 @@ body { margin: 0; background: var(--surface); color: var(--ink); font-family: va
 .mm-tile-light .mm-tile-badge { background: var(--khet); color: var(--lime); }
 
 /* ChapterTitle */
-.mm-chapter { max-width: 640px; padding: var(--space-7) var(--space-6); }
-.mm-eyebrow { display: inline-block; margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--lime); color: var(--on-lime); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.mm-chapter-title { margin: var(--space-4) 0 0; font-size: 56px; line-height: 56px; letter-spacing: -.03em; font-weight: 500; color: var(--ink); }
-.mm-chapter-text { margin: var(--space-5) 0 0; font-family: var(--font-story); font-style: italic; font-size: 22px; line-height: 32px; color: var(--ink-muted); }
+.mm-chapter { position: relative; overflow: hidden; padding: var(--space-7) var(--space-6); background: var(--field-dawn); color: var(--on-field-dawn); }
+.mm-ghost { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; white-space: nowrap; font-family: var(--font-poster); font-size: 260px; line-height: .8; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1.5px currentColor; opacity: .3; pointer-events: none; }
+.mm-chapter-head { position: relative; }
+.mm-micro { margin: 0; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--on-field-dawn-muted); }
+.mm-poster { margin: var(--space-3) 0 0; font-family: var(--font-poster); font-weight: 400; font-size: 80px; line-height: .9; text-transform: uppercase; }
+.mm-accent { display: block; margin-top: var(--space-1); font-family: var(--font-story); font-style: italic; font-size: 56px; line-height: 1; text-transform: none; }
+.mm-chapter-text { margin: var(--space-5) 0 0; max-width: 360px; font-family: var(--font-story); font-style: italic; font-size: 19px; line-height: 28px; color: var(--on-field-dawn-muted); }
 
 /* Counter */
 .mm-counter { display: inline-flex; flex-direction: column; gap: var(--space-1); }

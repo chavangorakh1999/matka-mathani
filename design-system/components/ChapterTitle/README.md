@@ -1,9 +1,9 @@
 # ChapterTitle
 
-The text block over each scroll chapter: a lime pill with the chapter number, a Mukta display title in Hinglish, and one or two serif italic lines of narration.
+The text layer of a scroll chapter: a giant outlined ghost word behind everything, a micro eyebrow, a loud uppercase poster title with a soft italic accent line, and one italic sentence of narration.
 
-- **The consumer provides:** the eyebrow ("Chapter 05 · The churn"), the title ending in a full stop ("Haath se, dhyaan se.") and narration of at most two sentences.
-- **Type:** eyebrow in a `lime` pill with `on-lime` text; title in `display-lg` (switch to `display-xl` on desktop); narration in the italic `narration` style and `ink-muted`, the only place the serif appears.
-- **Placement:** in the open side of the illustration, inside `space-10` of clear space.
-- **Night chapters:** wrap the chapter in `data-theme="night"`; the same classes read light on deep green.
-- **Don't** stack two titles in one chapter or animate letters one by one; fade the block in as a whole.
+- **The consumer provides:** the ghost word (one Hinglish word: SUBAH, DOODH, AANCH, RAAT, MATHANI, MAKKHAN, GHEE), the eyebrow ("Chapter 01 · 05:42 AM · Gaushala"), the poster lines ("Har subah"), the accent line ("yahan se shuru hoti hai.") and narration of at most two short sentences.
+- **Colour:** the section sits on its `field-*`; text uses that field's `on-field-*`, labels and narration its `on-field-*-muted`. The ghost word is an outline in the on-field colour at about 30% opacity.
+- **Type:** `micro` eyebrow, `poster-title` in Anton uppercase, `accent` in Tiro Devanagari Hindi italic, narration in italic.
+- **Placement:** top-left on the page margin; the scene window sits in the centre and the ghost word behind it (see "Composition of a scroll chapter" in the brand book).
+- **Don't** fill the ghost word, put the title over the video, or use more than one accent line.

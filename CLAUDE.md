@@ -29,11 +29,11 @@ Read these before building:
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
-## Chapter 1 layout notes
+## Chapter layout
 
-- Desktop: the chapter title goes upper-left, below the leaves and to the right of the sun, in `ink` (dark green) on the peach sky. Narration below it, above the fields.
-- Bring the title in over the last third of the scroll, as the cow opens her eyes: eyebrow "Chapter 01 · Dawn", title "Har subah yahan se shuru hoti hai."
-- Mobile: title in the top sky area.
+Every chapter follows "Composition of a scroll chapter" in `design-system/README.md`: a full-bleed colour field (`field-dawn`, `field-milk`, ...), a giant outlined ghost word, the frame sequence in a rounded window at its own aspect ratio (never full-bleed, never upscaled past the source), an Anton title with a Tiro italic accent at top-left, a note bottom-left and one big number bottom-right. Add a chapter by adding a `<ScrollChapter>` with those props in `app/page.tsx`.
+
+Video sources are 1280x720 (desktop) and 720x1280 (mobile). For sharper windows on large or retina screens, regenerate at 1080p or upscale the videos before extracting frames.
 
 ## Rules
 
@@ -44,14 +44,14 @@ Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapte
 
 ## App structure
 
-- `app/layout.tsx`: fonts via `next/font` (Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
+- `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
 - `app/page.tsx`: preloader, header, chapters 1 and 2, chapter 3 placeholder.
 - `components/SmoothScroll.tsx`: Lenis driven by the GSAP ticker, feeding ScrollTrigger; scroll is held until the preloader finishes.
-- `components/ScrollChapter.tsx`: reusable scroll scene. The section is tall and the stage CSS-sticky; one scrubbed GSAP timeline plays the frames over the first 85% and eases in the mist veil and text from 62%. Picks the desktop or mobile frame set by viewport (or crops the desktop set at `mobileFocusX` when there is no mobile set); later chapters start loading when the visitor is about two screens away; reduced motion shows the last frame with the text.
+- `components/ScrollChapter.tsx`: reusable scroll scene. The section is tall and the stage CSS-sticky. An entrance timeline (section top from the bottom of the screen to the top) scales the window in, fades the ghost word up and raises the title lines; a pinned timeline scrubs the frames over the first 85%, drifts the ghost word, fades in the note and stat and counts the number up. Picks the desktop or mobile frame set by viewport (or crops the desktop set at `mobileFocusX` when there is no mobile set); later chapters start loading when the visitor is about two screens away; reduced motion shows the last frame with the text.
 - `components/Preloader.tsx` + `components/LoadProgress.tsx`: the clay pot fills as chapter 1's frames load.
 - `lib/frame-sequence.ts`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling.
-- `prototype/`: the earlier dependency-free version of the same page, kept as a visual reference (`python3 -m http.server 8765` from the repo root, open /prototype/).
+- `prototype/`: a dependency-free copy of the page that loads the app's own `tokens.css` and `globals.css`, for checking layouts without installing anything (`python3 -m http.server 8765` from the repo root, open /prototype/).
 
 The Next.js code was written in a workspace without npm access, so it has not been installed or built yet. On first `npm install && npm run dev`, fix any type or runtime errors before building further.
 

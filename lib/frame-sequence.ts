@@ -16,6 +16,7 @@ export class FrameSequence {
   private images: (HTMLImageElement | undefined)[];
   private current = -1;
   private cancelled = false;
+  private observer: ResizeObserver | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private options: FrameSequenceOptions) {
     this.ctx = canvas.getContext('2d');
@@ -52,12 +53,31 @@ export class FrameSequence {
     await Promise.all(Array.from({ length: this.count - 1 }, (_, k) => one(k + 1)));
   }
 
-  /** Matches the canvas buffer to its CSS size (capped at 2x pixel ratio) and redraws. */
+  /**
+   * Matches the canvas buffer to its laid-out size (capped at 2x pixel ratio) and redraws.
+   * Skips while the canvas has no size yet, so the 300x150 default buffer is never stretched.
+   */
   resize() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.canvas.clientWidth * dpr);
-    this.canvas.height = Math.round(this.canvas.clientHeight * dpr);
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (this.canvas.width !== bw || this.canvas.height !== bh) {
+      this.canvas.width = bw;
+      this.canvas.height = bh;
+    }
+    if (this.ctx) this.ctx.imageSmoothingQuality = 'high';
     this.draw(Math.max(this.current, 0), true);
+  }
+
+  /** Keeps the buffer in step with the canvas's CSS size (layout changes, rotation, zoom). */
+  observe() {
+    this.observer?.disconnect();
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(this.canvas);
+    this.resize();
   }
 
   /** Draws the frame nearest to `index`, falling back to the closest one that has loaded. */
@@ -77,6 +97,7 @@ export class FrameSequence {
   }
 
   destroy() {
+    this.observer?.disconnect();
     this.cancelled = true;
     this.images = [];
   }
