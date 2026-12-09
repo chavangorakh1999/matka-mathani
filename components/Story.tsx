@@ -38,17 +38,21 @@ const DESKTOP = '(min-width: 768px)';
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /**
- * The whole story as one pinned stage. The scene window stays in place while each chapter's frames
- * play inside it; between chapters the frames crossfade, the background colour melts from one field
- * to the next, and the outgoing text and ghost word leave before the next ones arrive. At the end the
- * stage fades into `exitField` so the page carries on without a hard edge.
+ * The whole story as one pinned, borderless stage. Each chapter's frames fill the screen height with
+ * feathered edges that melt into an ambient glow (a tiny blurred copy of the same frame), so there is
+ * no box anywhere. Between chapters the frames crossfade and the outgoing text and ghost word leave
+ * before the next ones arrive; each chapter slowly pushes in. At the end the stage fades into
+ * `exitField` so the page carries on without a hard edge.
  * The timing maths lives in lib/story-timeline.ts.
  */
 export function Story({ id, label, chapters, exitField }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const windowRef = useRef<HTMLDivElement>(null);
+  const ambientRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const ambientRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const ghostRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -80,6 +84,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
         pattern: useMobileSet ? c.frames.mobile! : c.frames.desktop,
         count: c.frames.count,
         focusX: desktop || useMobileSet ? 0.5 : (c.frames.mobileFocusX ?? 0.5),
+        ambient: ambientRefs.current[i],
       });
       seq.observe();
       return seq;
@@ -111,30 +116,30 @@ export function Story({ id, label, chapters, exitField }: Props) {
   useGSAP(
     () => {
       if (reduced) return;
-      const fields = chapters.map((c) => cssVar(`--field-${c.field}`));
-      const inks = chapters.map((c) => cssVar(`--on-field-${c.field}`));
+      const baseColor = cssVar('--scene-base');
       const exitColor = cssVar(`--field-${exitField}`);
 
       const render = (progress: number) => {
         const st = storyState(progress * total, lengths);
         const stage = stageRef.current;
-        const win = windowRef.current;
-        if (!stage || !win) return;
+        if (!stage) return;
 
-        const to = st.toExit ? exitColor : fields[Math.min(st.from + 1, fields.length - 1)];
-        stage.style.backgroundColor = mixHex(fields[st.from], to, st.mix);
-        stage.style.color = inks[st.active];
-        gsap.set(win, { autoAlpha: 1 - st.exit, scale: (1 - 0.05 * st.breath) * (1 - 0.08 * st.exit) });
+        stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
+        gsap.set([ambientRef.current, sceneRef.current, scrimRef.current], { opacity: 1 - st.exit });
 
         st.chapters.forEach((c, i) => {
+          // Frames crossfade between chapters; each chapter slowly pushes in.
+          const opacity = i === 0 ? 1 : c.enter;
           const canvas = canvasRefs.current[i];
-          if (canvas) canvas.style.opacity = String(i === 0 ? 1 : c.enter);
+          if (canvas) gsap.set(canvas, { opacity, scale: 1 + 0.07 * c.drift });
+          const glow = ambientRefs.current[i];
+          if (glow) glow.style.opacity = String(opacity);
           seqs.current[i]?.draw(c.frame * (chapters[i].frames.count - 1));
 
           const layer = layerRefs.current[i];
           if (layer) gsap.set(layer, { autoAlpha: c.text, y: (1 - c.textEnter) * 36 - c.textLeave * 36 });
           const ghost = ghostRefs.current[i];
-          if (ghost) gsap.set(ghost, { opacity: 0.28 * c.text, xPercent: -10 + 20 * c.drift });
+          if (ghost) gsap.set(ghost, { opacity: 0.5 * c.text, xPercent: -10 + 20 * c.drift });
 
           const count = countRefs.current[i];
           const countTo = chapters[i].stat.countTo;
@@ -160,17 +165,20 @@ export function Story({ id, label, chapters, exitField }: Props) {
     return (
       <section ref={sectionRef} id={id} className="story is-static" aria-label={label}>
         {chapters.map((c, i) => (
-          <div key={c.eyebrow} className={`chapter-stage story-static field-${c.field}`} style={{ background: 'var(--field)' }}>
-            <div className="chapter-window">
+          <div key={c.eyebrow} className="story-static">
+            <div className="story-scene">
               <canvas
                 ref={(el) => {
                   canvasRefs.current[i] = el;
                 }}
-                className="chapter-canvas"
+                className="story-canvas is-first"
                 aria-hidden="true"
               />
             </div>
-            <ChapterText chapter={c} index={i} countRefs={countRefs} reduced />
+            <div className="story-scrim" />
+            <div className="story-layer is-first">
+              <ChapterText chapter={c} index={i} countRefs={countRefs} reduced />
+            </div>
           </div>
         ))}
       </section>
@@ -180,20 +188,19 @@ export function Story({ id, label, chapters, exitField }: Props) {
   return (
     <section ref={sectionRef} id={id} className="story" style={{ height: `${(total + 1) * 100}vh` }} aria-label={label}>
       <div ref={stageRef} className="story-stage">
-        {chapters.map((c, i) => (
-          <p
-            key={`ghost-${c.ghostWord}`}
-            ref={(el) => {
-              ghostRefs.current[i] = el;
-            }}
-            className={`chapter-ghost story-ghost field-${c.field}`}
-            aria-hidden="true"
-          >
-            {c.ghostWord}
-          </p>
-        ))}
+        <div ref={ambientRef} className="story-ambient" aria-hidden="true">
+          {chapters.map((c, i) => (
+            <canvas
+              key={`glow-${c.eyebrow}`}
+              ref={(el) => {
+                ambientRefs.current[i] = el;
+              }}
+              className={i === 0 ? 'is-first' : undefined}
+            />
+          ))}
+        </div>
 
-        <div ref={windowRef} className="chapter-window">
+        <div ref={sceneRef} className="story-scene">
           {chapters.map((c, i) => (
             <canvas
               key={`canvas-${c.eyebrow}`}
@@ -206,13 +213,28 @@ export function Story({ id, label, chapters, exitField }: Props) {
           ))}
         </div>
 
+        <div ref={scrimRef} className="story-scrim" />
+
+        {chapters.map((c, i) => (
+          <p
+            key={`ghost-${c.ghostWord}`}
+            ref={(el) => {
+              ghostRefs.current[i] = el;
+            }}
+            className="chapter-ghost story-ghost"
+            aria-hidden="true"
+          >
+            {c.ghostWord}
+          </p>
+        ))}
+
         {chapters.map((c, i) => (
           <div
             key={`layer-${c.eyebrow}`}
             ref={(el) => {
               layerRefs.current[i] = el;
             }}
-            className={`story-layer field-${c.field}${i === 0 ? ' is-first' : ''}`}
+            className={`story-layer${i === 0 ? ' is-first' : ''}`}
           >
             <ChapterText chapter={c} index={i} countRefs={countRefs} />
           </div>

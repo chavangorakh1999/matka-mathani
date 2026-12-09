@@ -37,6 +37,9 @@
   --field-ghee: #e3a72f;
   --on-field-ghee: #13261b;
   --on-field-ghee-muted: #3d3420;
+  --scene-base: #1c120b;
+  --on-scene: #fbf6ec;
+  --on-scene-muted: #eadfcd;
   --shadow-float: 0 10px 30px rgba(19, 38, 27, 0.12);
 }
 [data-theme="night"] {
@@ -77,6 +80,9 @@
   --field-ghee: #e3a72f;
   --on-field-ghee: #13261b;
   --on-field-ghee-muted: #3d3420;
+  --scene-base: #1c120b;
+  --on-scene: #fbf6ec;
+  --on-scene-muted: #eadfcd;
   --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 :root {

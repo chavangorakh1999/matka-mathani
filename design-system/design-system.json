@@ -12,9 +12,9 @@
   },
   "groups": [],
   "lastChange": {
-    "at": "2026-12-09T18:05:00Z",
+    "at": "2026-12-09T18:30:00Z",
     "by": "Claude",
-    "note": "Added chapter colour fields, Anton poster type, accent and micro styles, and the scroll-chapter composition rules; restyled ChapterTitle",
+    "note": "Story is now one borderless scene: added scene-base and on-scene tokens and rewrote the composition rules",
     "via": "Claude chat"
   },
   "layout": "files",

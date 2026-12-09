@@ -31,9 +31,9 @@ Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapte
 
 ## Chapter layout
 
-Every chapter follows "Composition of a scroll chapter" in `design-system/README.md`: a full-bleed colour field (`field-dawn`, `field-milk`, ...), a giant outlined ghost word, the frame sequence in a rounded window at its own aspect ratio (never full-bleed, never upscaled past the source), an Anton title with a Tiro italic accent at top-left, a note bottom-left and one big number bottom-right. All chapters live in one continuous pinned stage (`components/Story.tsx`): the window stays in place, frames crossfade, the background colour melts from field to field, and the outgoing text and ghost word leave before the next arrive. Add a chapter by adding an entry to the `chapters` array in `app/page.tsx`.
+The story follows "Composition of the story" in `design-system/README.md`: one continuous, borderless pinned stage (`components/Story.tsx`). Each chapter's frames fill the screen height with feathered edges melting into a blurred ambient copy of the same frame; scrims keep the cream text legible; an Anton title with a Tiro italic accent sits top-left, a note bottom-left and one big number bottom-right; a giant ghost word blends into the picture. Between chapters frames crossfade and text hands off; each chapter pushes in slowly; the story fades into the next section's field colour at the end. Add a chapter by adding an entry to the `chapters` array in `app/page.tsx`.
 
-Video sources are 1280x720 (desktop) and 720x1280 (mobile). For sharper windows on large or retina screens, regenerate at 1080p or upscale the videos before extracting frames.
+Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, so on large or retina screens they are upscaled. Regenerate at 1080p or upscale the videos before extracting frames for a sharper picture. Matching the last frame of one chapter to the first of the next makes the crossfades read as one camera move.
 
 ## Rules
 

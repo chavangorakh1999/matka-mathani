@@ -21,13 +21,17 @@ story.style.height = `${(storyLength(lengths) + 1) * 100}vh`;
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
 const stage = el('div', 'story-stage');
-const ghosts = chapters.map((c, i) => { const g = el('p', `chapter-ghost story-ghost field-${c.field}`, c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
-const win = el('div', 'chapter-window');
-const canvases = chapters.map((c, i) => { const cv = el('canvas', `story-canvas${i === 0 ? ' is-first' : ''}`); cv.setAttribute('aria-hidden', 'true'); win.append(cv); return cv; });
-stage.append(win);
+const ambient = el('div', 'story-ambient');
+ambient.setAttribute('aria-hidden', 'true');
+const ambients = chapters.map((c, i) => { const cv = el('canvas', i === 0 ? 'is-first' : ''); ambient.append(cv); return cv; });
+const scene = el('div', 'story-scene');
+const canvases = chapters.map((c, i) => { const cv = el('canvas', `story-canvas${i === 0 ? ' is-first' : ''}`); cv.setAttribute('aria-hidden', 'true'); scene.append(cv); return cv; });
+const scrim = el('div', 'story-scrim');
+stage.append(ambient, scene, scrim);
+const ghosts = chapters.map((c) => { const g = el('p', 'chapter-ghost story-ghost', c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
 const counts = [];
 const layers = chapters.map((c, i) => {
-  const layer = el('div', `story-layer field-${c.field}${i === 0 ? ' is-first' : ''}`);
+  const layer = el('div', `story-layer${i === 0 ? ' is-first' : ''}`);
   const head = el('div', 'chapter-head');
   head.append(el('p', 'chapter-micro', c.eyebrow));
   const h = el(i === 0 ? 'h1' : 'h2', 'chapter-title');
@@ -52,9 +56,8 @@ const dotEls = chapters.map(() => { const d = el('li'); dots.append(d); return d
 stage.append(dots);
 story.append(stage);
 
-const fields = chapters.map((c) => css(`--field-${c.field}`));
+const baseColor = css('--scene-base');
 const exitColor = css(`--field-${exitField}`);
-const inks = chapters.map((c) => css(`--on-field-${c.field}`));
 
 const seqs = chapters.map((c, i) => {
   const useMobile = !desktop && c.frames.mobile;
@@ -62,6 +65,7 @@ const seqs = chapters.map((c, i) => {
     pattern: useMobile ? c.frames.mobile : c.frames.desktop,
     count: c.frames.count,
     focusX: desktop || useMobile ? 0.5 : (c.frames.mobileFocusX ?? 0.5),
+    ambient: ambients[i],
   });
 });
 
@@ -70,19 +74,21 @@ function render() {
   const vh = innerHeight;
   const u = Math.max(0, -story.getBoundingClientRect().top / vh);
   const st = storyState(u, lengths);
-  const to = st.toExit ? exitColor : fields[Math.min(st.from + 1, fields.length - 1)];
-  stage.style.backgroundColor = mixHex(fields[st.from], to, st.mix);
-  stage.style.color = inks[st.active];
-  win.style.opacity = String(1 - st.exit);
-  win.style.scale = String((1 - 0.05 * st.breath) * (1 - 0.08 * st.exit));
+  stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
+  ambient.style.opacity = String(1 - st.exit);
+  scene.style.opacity = String(1 - st.exit);
+  scrim.style.opacity = String(1 - st.exit);
   st.chapters.forEach((c, i) => {
-    canvases[i].style.opacity = String(i === 0 ? 1 - c.leave * (i === chapters.length - 1 ? 0 : 1) : c.enter);
+    const o = String(i === 0 ? 1 : c.enter);
+    canvases[i].style.opacity = o;
+    ambients[i].style.opacity = o;
+    canvases[i].style.transform = `scale(${1 + 0.07 * c.drift})`;
     seqs[i].draw(c.frame * (chapters[i].frames.count - 1));
     const layer = layers[i];
     layer.style.opacity = String(c.text);
     layer.style.visibility = c.text > 0.001 ? 'visible' : 'hidden';
     layer.style.transform = `translateY(${(1 - c.textEnter) * 36 - c.textLeave * 36}px)`;
-    ghosts[i].style.opacity = String(0.28 * c.text);
+    ghosts[i].style.opacity = String(0.5 * c.text);
     ghosts[i].style.translate = `${-50 - 10 + 20 * c.drift}% -50%`;
     if (counts[i]) counts[i].textContent = String(Math.round(chapters[i].stat.countTo * c.frame));
     dotEls[i].classList.toggle('is-active', i === st.active);

@@ -8,8 +8,10 @@ export class FrameSequence {
    * @param {HTMLCanvasElement} canvas
    * @param {{ pattern: string, count: number }} options  pattern contains `{n}`, e.g. "frames/frame_{n}.webp"
    */
-  constructor(canvas, { pattern, count, focusX = 0.5 }) {
+  constructor(canvas, { pattern, count, focusX = 0.5, ambient = null }) {
     this.focusX = focusX;
+    this.ambientCtx = null;
+    if (ambient) { ambient.width = 64; ambient.height = 36; this.ambientCtx = ambient.getContext('2d'); }
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.pattern = pattern;
@@ -71,5 +73,6 @@ export class FrameSequence {
     const w = img.naturalWidth * scale;
     const h = img.naturalHeight * scale;
     this.ctx.drawImage(img, (cw - w) * this.focusX, (ch - h) / 2, w, h);
+    if (this.ambientCtx) this.ambientCtx.drawImage(img, 0, 0, 64, 36);
   }
 }

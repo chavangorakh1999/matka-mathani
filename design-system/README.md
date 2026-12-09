@@ -20,7 +20,7 @@ Matka & Mathani is a concept dairy brand: milk set into curd in an earthen pot, 
 - Alternate dark (`khet`) and light (`lime`) feature tiles in a staggered column.
 - `matka` belongs to the pot, curd and butter; `ghee` only to ghee. Neither is ever a button.
 - The Night theme is for the curd-setting chapter and the footer.
-- Each scroll chapter sits on its own saturated field: `field-dawn`, `field-milk`, `field-clay`, `field-night`, `field-lime`, `field-butter`, `field-ghee`, with `on-field-*` for titles and numbers and `on-field-*-muted` for narration and labels. The change of field between chapters is part of the story: dawn peach, milk white, fire clay, night green, churn lime, butter yellow, ghee gold.
+- Inside the story, text is `on-scene` over the picture (see Composition of the story). Sections around the story sit on saturated fields: `field-dawn`, `field-milk`, `field-clay`, `field-night`, `field-lime`, `field-butter`, `field-ghee`, with `on-field-*` for titles and numbers and `on-field-*-muted` for narration and labels; the story fades into the next section's field at its end.
 - Keyboard focus: a 2px solid `focus-ring` outline with a 2px offset.
 
 **Type.**
@@ -39,20 +39,19 @@ Matka & Mathani is a concept dairy brand: milk set into curd in an earthen pot, 
 
 **Motion.** Scroll drives the story: image sequences on a canvas, counters that tick, layers drifting. Slow ease-out (600-900 ms); nothing bounces. With reduced motion, show stills.
 
-## Composition of a scroll chapter
+## Composition of the story
 
-Every chapter uses the same layered stage, back to front:
+The story is one continuous, borderless scene; there are no boxes, cards or hard section edges inside it. Back to front:
 
-1. **Field:** a full-bleed `field-*` colour. No photos or video edge to edge.
-2. **Ghost word:** one giant uppercase word in `ghost-word`, outlined (1.5px stroke in `on-field-*` at about 30% opacity, no fill), centred behind the scene and bleeding off both edges. It drifts sideways a little as you scroll. Words: SUBAH, DOODH, AANCH, RAAT, MATHANI, MAKKHAN, GHEE.
-3. **Scene window:** the chapter's frame sequence inside a rounded window (`radius-lg`) at its own aspect ratio, never cropped or stretched: 16:9 up to 1120px wide on desktop, 9:16 up to 88% of the width on phones. It grows from 86% to 100% scale as the chapter enters, so the video is never shown larger than its source.
-4. **Title:** top-left of the stage, above or overlapping the window's top-left corner: `micro` eyebrow, `poster-title` lines, `accent` line.
-5. **Corners:** bottom-left, a `micro` label with time and place plus one sentence of `narration`; bottom-right, one `stat` with its unit and an italic caption. Keep all corner text on the field, never over the video.
-6. **Edges:** everything aligns to the same page margin (`space-8` desktop, `space-4` mobile); the centre belongs to the scene.
+1. **Ambient glow:** a tiny copy of the current frame, blurred heavily and slightly darkened, filling the whole screen. It is what the scene melts into.
+2. **Scene:** the chapter's frame sequence at the full height of the screen, at its own aspect ratio, with every edge feathered into the glow (about 10% fades). Each chapter pushes in slowly (up to 7% scale) as you scroll.
+3. **Scrims:** soft warm-dark gradients from the left and bottom (top and bottom on phones) so text reads over the picture. Never a solid panel.
+4. **Ghost word:** one giant Anton word (SUBAH, DOODH, AANCH, RAAT, MATHANI, MAKKHAN, GHEE), outlined in `on-scene`, blended into the picture with an overlay blend, drifting sideways.
+5. **Text in `on-scene` / `on-scene-muted`:** top-left `micro` eyebrow, `poster-title` lines and the `accent` line; bottom-left a `micro` time and place plus one sentence of narration; bottom-right one `stat` with unit and italic caption. All on the page margin.
 
-Motion per chapter: the window scales in and the frames scrub; the ghost word drifts; the title lines rise in one after another; corner text fades in last. One idea per chapter; never two titles.
+Between chapters the frames and glow crossfade, and the outgoing text and ghost word leave before the next ones rise in, so two titles never overlap. At the end of the story everything fades into the next section's `field-*` colour, so the page carries on without an edge. The `field-*` colours are for the sections around the story and for its exit.
 
-## Iconography
+## Iconography## Iconography
 
 Simple filled glyphs (leaf, clay pot, milk drop, location pin, delivery van) in `khet` set inside a round lime badge on light tiles, or `lime` glyphs inside a dark badge on khet tiles. Interface icons (cart, plus, arrows, close) are 24px line icons with a 1.75px stroke. There is no logo yet: set "Matka & Mathani" in Mukta 600 until one is designed.
 

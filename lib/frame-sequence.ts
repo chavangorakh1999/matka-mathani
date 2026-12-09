@@ -9,6 +9,8 @@ export type FrameSequenceOptions = {
   count: number;
   /** Horizontal focus for the cover crop, 0 = left edge, 0.5 = centre, 1 = right edge. */
   focusX?: number;
+  /** Optional second canvas that gets a tiny copy of every frame, for a blurred ambient glow. */
+  ambient?: HTMLCanvasElement | null;
 };
 
 export class FrameSequence {
@@ -17,10 +19,17 @@ export class FrameSequence {
   private current = -1;
   private cancelled = false;
   private observer: ResizeObserver | null = null;
+  private ambientCtx: CanvasRenderingContext2D | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private options: FrameSequenceOptions) {
     this.ctx = canvas.getContext('2d');
     this.images = new Array(options.count);
+    if (options.ambient) {
+      // A small buffer is enough: it is blurred heavily by CSS.
+      options.ambient.width = 64;
+      options.ambient.height = 36;
+      this.ambientCtx = options.ambient.getContext('2d');
+    }
   }
 
   get count() {
@@ -94,6 +103,7 @@ export class FrameSequence {
     const h = img.naturalHeight * scale;
     const focusX = this.options.focusX ?? 0.5;
     this.ctx.drawImage(img, (cw - w) * focusX, (ch - h) / 2, w, h);
+    if (this.ambientCtx) this.ambientCtx.drawImage(img, 0, 0, 64, 36);
   }
 
   destroy() {
