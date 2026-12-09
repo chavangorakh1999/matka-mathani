@@ -97,6 +97,26 @@ a { color: inherit; }
   .scroll-hint { display: none; }
 }
 
+/* ---------- Continuous story ----------
+   One pinned stage for every chapter: the window stays, the field colour morphs,
+   ghost words, frames and text crossfade between chapters. */
+.story { position: relative; }
+.story-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--field-dawn); color: var(--ink);
+  --win-w: min(940px, 60vw, calc((100svh - 220px) * 16 / 9));
+  --side-w: calc(100vw - var(--win-w) - var(--space-8) * 2 - var(--space-6)); }
+.story-stage .chapter-window { z-index: 1; }
+.story-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+.story-canvas.is-first { opacity: 1; }
+.story-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; visibility: hidden; }
+.story-layer.is-first { opacity: 1; visibility: visible; }
+.story-layer a, .story-layer button { pointer-events: auto; }
+.story-ghost { opacity: 0; }
+.story-progress { position: absolute; left: 50%; top: calc(var(--space-9) - var(--space-3)); z-index: 3; display: flex; gap: var(--space-2); translate: -50% 0; margin: 0; padding: 0; list-style: none; }
+.story-progress li { width: 24px; height: 3px; border-radius: 2px; background: currentColor; opacity: .22; transition: opacity .3s ease-out, width .3s ease-out; }
+.story-progress li.is-active { width: 40px; opacity: .8; }
+@media (max-width: 767px) { .story-progress { top: 64px; } }
+.story-static { position: relative; background: var(--field); color: var(--on-field); }
+
 /* Static mode (reduced motion): one screen per chapter, everything visible */
 .chapter.is-static { height: auto; }
 .chapter.is-static .chapter-stage { position: relative; }

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
 import { Anton, Mukta, Tiro_Devanagari_Hindi } from 'next/font/google';
 import './tokens.css';
 import './globals.css';
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
   themeColor: '#fbfaf4',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="day" className={`${anton.variable} ${mukta.variable} ${tiro.variable}`}>
       <body>{children}</body>

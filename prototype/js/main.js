@@ -1,66 +1,105 @@
-// Prototype of the app's scroll chapters without GSAP: same timings as components/ScrollChapter.tsx.
+// Prototype of components/Story.tsx without GSAP or Lenis: same DOM, same timing maths.
 import { FrameSequence } from './frame-sequence.js';
+import { storyState, storyLength, mixHex } from './story-timeline.js';
+import { chapters, exitField } from './story-config.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const desktop = window.matchMedia('(min-width: 768px)').matches;
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = (t) => 1 - Math.pow(1 - t, 3);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+/* Preloader */
 const preloader = document.getElementById('preloader');
 const potMilk = document.getElementById('pot-milk');
 const pct = document.getElementById('preload-pct');
 document.body.classList.add('is-loading');
 const setPreload = (f) => { pct.textContent = String(Math.round(f * 100)); potMilk.setAttribute('y', String(108 - 68 * f)); };
 
-const chapters = [...document.querySelectorAll('.chapter')].map((section) => {
-  const q = (s) => section.querySelector(s);
-  const useMobile = !desktop && section.dataset.mobile;
-  const seq = new FrameSequence(q('.chapter-canvas'), {
-    pattern: useMobile ? section.dataset.mobile : section.dataset.desktop,
-    count: Number(section.dataset.frames),
-    focusX: desktop || useMobile ? 0.5 : Number(section.dataset.mobileFocus || 0.5),
-  });
-  const parts = {
-    ghost: q('.chapter-ghost'), win: q('.chapter-window'), lines: section.querySelectorAll('.chapter-title > span'),
-    micro: q('.chapter-head .chapter-micro'), note: q('.chapter-note'), stat: q('.chapter-stat'), count: q('.js-count'), hint: q('.scroll-hint'),
-  };
-  const countTo = Number(section.dataset.countTo || 0);
+/* Build the stage */
+const story = document.getElementById('story');
+const lengths = chapters.map((c) => c.length);
+story.style.height = `${(storyLength(lengths) + 1) * 100}vh`;
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 
-  const render = () => {
-    const rect = section.getBoundingClientRect();
-    const vh = innerHeight;
-    if (reduceMotion) { seq.draw(seq.count - 1, true); return; }
-    const enter = clamp((vh - rect.top) / vh);              // section top travelling from the bottom of the screen to the top
-    const p = clamp(-rect.top / (section.offsetHeight - vh)); // progress while the stage is pinned
-    const e = ease(enter);
-    parts.win.style.scale = String(0.86 + 0.14 * e);
-    parts.ghost.style.opacity = String(0.28 * e);
-    parts.ghost.style.translate = `${-50 - 8 + 16 * p}% -50%`;
-    parts.micro.style.opacity = String(e);
-    parts.lines.forEach((el, i) => {
-      const t = ease(clamp(enter * 1.5 - 0.35 - i * 0.18));
-      el.style.opacity = String(t);
-      el.style.transform = `translateY(${(1 - t) * 48}px)`;
-    });
-    const n = ease(clamp((p - 0.3) / 0.2));
-    parts.note.style.opacity = String(n);
-    parts.stat.style.opacity = String(n);
-    if (parts.count) parts.count.textContent = String(Math.round(countTo * clamp(p / 0.85)));
-    if (parts.hint) parts.hint.style.opacity = String(1 - clamp(p / 0.06));
-    seq.draw(clamp(p / 0.85) * (seq.count - 1));
-  };
-  return { seq, render };
+const stage = el('div', 'story-stage');
+const ghosts = chapters.map((c, i) => { const g = el('p', `chapter-ghost story-ghost field-${c.field}`, c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
+const win = el('div', 'chapter-window');
+const canvases = chapters.map((c, i) => { const cv = el('canvas', `story-canvas${i === 0 ? ' is-first' : ''}`); cv.setAttribute('aria-hidden', 'true'); win.append(cv); return cv; });
+stage.append(win);
+const counts = [];
+const layers = chapters.map((c, i) => {
+  const layer = el('div', `story-layer field-${c.field}${i === 0 ? ' is-first' : ''}`);
+  const head = el('div', 'chapter-head');
+  head.append(el('p', 'chapter-micro', c.eyebrow));
+  const h = el(i === 0 ? 'h1' : 'h2', 'chapter-title');
+  c.titleLines.forEach((t) => h.append(el('span', 'line', t)));
+  h.append(el('span', 'accent', c.accent));
+  head.append(h);
+  const note = el('div', 'chapter-note');
+  note.append(el('p', 'chapter-micro', c.note.label), el('p', 'chapter-text', c.note.text));
+  const stat = el('div', 'chapter-stat');
+  const num = el('span', 'chapter-stat-num');
+  const value = el('span', '', c.stat.countTo !== undefined ? '0' : c.stat.value);
+  counts.push(c.stat.countTo !== undefined ? value : null);
+  num.append(value, el('span', 'chapter-stat-unit', c.stat.unit));
+  stat.append(num, el('span', 'chapter-stat-caption', c.stat.caption));
+  layer.append(head, note, stat);
+  stage.append(layer);
+  return layer;
 });
+const dots = el('ol', 'story-progress');
+dots.setAttribute('aria-hidden', 'true');
+const dotEls = chapters.map(() => { const d = el('li'); dots.append(d); return d; });
+stage.append(dots);
+story.append(stage);
+
+const fields = chapters.map((c) => css(`--field-${c.field}`));
+const exitColor = css(`--field-${exitField}`);
+const inks = chapters.map((c) => css(`--on-field-${c.field}`));
+
+const seqs = chapters.map((c, i) => {
+  const useMobile = !desktop && c.frames.mobile;
+  return new FrameSequence(canvases[i], {
+    pattern: useMobile ? c.frames.mobile : c.frames.desktop,
+    count: c.frames.count,
+    focusX: desktop || useMobile ? 0.5 : (c.frames.mobileFocusX ?? 0.5),
+  });
+});
+
+/* Render */
+function render() {
+  const vh = innerHeight;
+  const u = Math.max(0, -story.getBoundingClientRect().top / vh);
+  const st = storyState(u, lengths);
+  const to = st.toExit ? exitColor : fields[Math.min(st.from + 1, fields.length - 1)];
+  stage.style.backgroundColor = mixHex(fields[st.from], to, st.mix);
+  stage.style.color = inks[st.active];
+  win.style.opacity = String(1 - st.exit);
+  win.style.scale = String((1 - 0.05 * st.breath) * (1 - 0.08 * st.exit));
+  st.chapters.forEach((c, i) => {
+    canvases[i].style.opacity = String(i === 0 ? 1 - c.leave * (i === chapters.length - 1 ? 0 : 1) : c.enter);
+    seqs[i].draw(c.frame * (chapters[i].frames.count - 1));
+    const layer = layers[i];
+    layer.style.opacity = String(c.text);
+    layer.style.visibility = c.text > 0.001 ? 'visible' : 'hidden';
+    layer.style.transform = `translateY(${(1 - c.textEnter) * 36 - c.textLeave * 36}px)`;
+    ghosts[i].style.opacity = String(0.28 * c.text);
+    ghosts[i].style.translate = `${-50 - 10 + 20 * c.drift}% -50%`;
+    if (counts[i]) counts[i].textContent = String(Math.round(chapters[i].stat.countTo * c.frame));
+    dotEls[i].classList.toggle('is-active', i === st.active);
+  });
+}
 
 let ticking = false;
-const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { chapters.forEach((c) => c.render()); ticking = false; }); };
-chapters.forEach((c) => c.seq.resize());
-chapters[0].seq.load((l, t) => setPreload(l / t)).then(() => {
+const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { render(); ticking = false; }); };
+
+seqs.forEach((s) => s.resize());
+seqs[0].load((l, t) => setPreload(l / t)).then(() => {
   setPreload(1);
   setTimeout(() => { preloader.classList.add('is-done'); document.body.classList.remove('is-loading'); }, 300);
-  chapters.forEach((c) => c.seq.resize());
-  onScroll();
-  chapters.slice(1).forEach((c) => c.seq.load().then(onScroll));
+  seqs.forEach((s) => s.resize());
+  render();
+  seqs.slice(1).forEach((s) => s.load().then(render));
 });
 addEventListener('scroll', onScroll, { passive: true });
-addEventListener('resize', () => { chapters.forEach((c) => c.seq.resize()); onScroll(); });
+addEventListener('resize', () => { seqs.forEach((s) => s.resize()); render(); });
+if (reduceMotion) story.classList.add('is-static');
