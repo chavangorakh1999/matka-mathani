@@ -108,6 +108,18 @@ Animate this scene: the white butter slowly melts and turns from white to clear 
 
 The glass jar and dolchi at the end lead straight into the shop's 3D jar.
 
+## Product shots (shop and Process cards)
+
+Use the chapter 6 still as the style reference. Solid background so it can be cut out.
+
+Glass jar: "Stylised 3D product shot of a round glass jar filled with clear golden ghee, a matte leaf-green screw lid, a plain cream paper label band with no text. Standing on a light wooden plank, soft warm light from the left, soft shadow. Plain solid warm cream background. Square 1:1. No text."
+
+Steel dolchi: "Stylised 3D product shot of a small polished steel milk can (dolchi) with a domed lid, a round knob and a curved wire handle, shiny but soft reflections. Standing on a light wooden plank, soft warm light from the left, soft shadow. Plain solid warm cream background. Square 1:1. No text."
+
+Line-up: "The glass jar of golden ghee, the steel dolchi and a small earthen matka of curd side by side on a wooden plank, a ball of white makkhan on a brass plate in front. Plain solid warm cream background. Wide 16:9. No text."
+
+Process cards (1:1 stills from the chapter scenes): the matka with muslin tied over it; the mathani standing in the matka with the rope; the iron kadhai of golden ghee.
+
 ## Words to avoid
 
 "udder", "teats", "nursing", "drinking from its mother", "hands milking", "milk stream", "white liquid falling", "nuzzling" near the body.
