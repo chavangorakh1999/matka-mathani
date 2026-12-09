@@ -1,0 +1,69 @@
+/* Matka & Mathani — page styles. All values come from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 24px; }
+body.is-loading { overflow: hidden; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-pill); background: var(--khet); color: var(--on-khet); font: 600 14px/20px var(--font-sans); text-decoration: none; transition: background-color .3s ease-out, box-shadow .3s ease-out; }
+.btn:hover { background: var(--khet-hover); }
+.btn-lime { background: var(--lime); color: var(--on-lime); }
+.btn-lime:hover { background: var(--lime); box-shadow: inset 0 0 0 2px var(--khet); }
+.btn-sm { height: 36px; padding: 0 var(--space-4); font-size: 13px; }
+
+/* Preloader */
+.preloader { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); background: var(--surface); transition: opacity .8s ease-out, visibility .8s; }
+.preloader.is-done { opacity: 0; visibility: hidden; }
+.preloader-pot { width: 112px; height: 112px; }
+.pot-body { fill: var(--surface-alt); stroke: var(--matka); stroke-width: 3; }
+.pot-rim { fill: var(--matka); }
+.pot-milk { fill: #ffffff; stroke: var(--line); stroke-width: 1; transition: y .3s ease-out; }
+.preloader-count { margin: 0; font: 600 13px/18px var(--font-sans); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.preloader-line { margin: 0; color: var(--ink-muted); }
+
+/* Header */
+.site-header { position: fixed; top: var(--space-4); left: var(--space-4); right: var(--space-4); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5); border-radius: var(--radius-pill); background: rgba(251, 250, 244, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.wordmark { font: 600 18px/24px var(--font-sans); letter-spacing: -.02em; color: var(--khet); text-decoration: none; }
+.site-nav { display: flex; align-items: center; gap: var(--space-5); }
+.site-nav a:not(.btn) { font: 500 14px/20px var(--font-sans); color: var(--ink); text-decoration: none; }
+.site-nav a:not(.btn):hover { color: var(--khet); }
+@media (max-width: 640px) { .site-nav a:not(.btn) { display: none; } }
+
+/* Scroll chapter: a tall section with a sticky full-screen stage */
+.chapter { position: relative; height: 420vh; }
+.chapter-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--surface-alt); }
+.chapter-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Soft morning-mist veil so text stays legible over the art */
+.chapter-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, rgba(251, 250, 244, .9) 0%, rgba(251, 250, 244, .72) 30%, rgba(251, 250, 244, 0) 58%); will-change: opacity; }
+.chapter-copy { position: absolute; left: var(--space-8); top: 50%; max-width: 640px; transform: translateY(-40%); opacity: 0; will-change: opacity, transform; }
+.chapter-title { margin: var(--space-4) 0 0; color: var(--ink); }
+.chapter-text { margin: var(--space-5) 0 0; max-width: 440px; color: var(--ink-muted); }
+.eyebrow-pill { display: inline-block; margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--lime); color: var(--on-lime); font: 600 12px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; }
+.scroll-hint { position: absolute; left: 50%; bottom: var(--space-6); margin: 0; transform: translateX(-50%); padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: rgba(251, 250, 244, .82); font: 600 12px/16px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); transition: opacity .4s ease-out; }
+
+@media (max-width: 767px) {
+  .chapter-veil { background: linear-gradient(180deg, rgba(251, 250, 244, .92) 0%, rgba(251, 250, 244, .75) 34%, rgba(251, 250, 244, 0) 58%); }
+  .chapter-copy { left: var(--space-4); right: var(--space-4); top: calc(var(--space-9) - var(--space-2)); transform: none; }
+  .chapter-title { font-size: 40px; line-height: 42px; letter-spacing: -.03em; }
+  .chapter-text { font-size: 18px; line-height: 26px; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .chapter-title { font-size: 56px; line-height: 56px; letter-spacing: -.03em; }
+}
+
+/* Next chapter placeholder */
+.next-chapter { padding: var(--space-9) var(--space-8); max-width: 960px; }
+.next-chapter .heading { margin: var(--space-4) 0 0; }
+.next-chapter .body-lg { margin: var(--space-5) 0 0; color: var(--ink-muted); max-width: 520px; }
+@media (max-width: 767px) { .next-chapter { padding: var(--space-8) var(--space-4); } }
+
+/* Reduced motion: show the final still with its text, no scrubbing */
+@media (prefers-reduced-motion: reduce) {
+  .chapter { height: auto; }
+  .chapter-stage { position: relative; }
+  .chapter-veil, .chapter-copy { opacity: 1; }
+  .scroll-hint { display: none; }
+  .preloader, .pot-milk { transition: none; }
+}

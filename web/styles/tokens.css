@@ -1,0 +1,68 @@
+/* Matka & Mathani — generated from tokens.json */
+:root, [data-theme="day"] {
+  --surface: #fbfaf4;
+  --surface-alt: #eef0e2;
+  --sage: #dfe3cc;
+  --ink: #13261b;
+  --ink-muted: #4f5e53;
+  --khet: #14492c;
+  --khet-hover: #0e3520;
+  --on-khet: #ffffff;
+  --lime: #d4e157;
+  --on-lime: #14492c;
+  --matka: #9e4a22;
+  --ghee: #e3a72f;
+  --line: #e3e5d6;
+  --line-strong: #7d8a78;
+  --focus-ring: var(--khet);
+  --danger: #a3261b;
+  --shadow-float: 0 10px 30px rgba(19, 38, 27, 0.12);
+}
+[data-theme="night"] {
+  --surface: #0d2016;
+  --surface-alt: #143021;
+  --sage: #1b3a28;
+  --ink: #f4f5ea;
+  --ink-muted: #b3c0b1;
+  --khet: #a9d98a;
+  --khet-hover: #bfe5a6;
+  --on-khet: #0d2016;
+  --lime: #d4e157;
+  --on-lime: #14492c;
+  --matka: #e08a5c;
+  --ghee: #e9b54a;
+  --line: #24402f;
+  --line-strong: #6f8a72;
+  --focus-ring: #d4e157;
+  --danger: #f39486;
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 144px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+  --font-sans: Mukta, system-ui, sans-serif;
+  --font-story: "Tiro Devanagari Hindi", Georgia, serif;
+}
+.display-xl { font-family: var(--font-sans); font-size: 88px; line-height: 84px; font-weight: 500; letter-spacing: -0.035em; }
+.display-lg { font-family: var(--font-sans); font-size: 56px; line-height: 56px; font-weight: 500; letter-spacing: -0.03em; }
+.heading { font-family: var(--font-sans); font-size: 36px; line-height: 38px; font-weight: 500; letter-spacing: -0.025em; }
+.title { font-family: var(--font-sans); font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.01em; }
+.body-lg { font-family: var(--font-sans); font-size: 19px; line-height: 28px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; }
+.caption { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; }
+.counter { font-family: var(--font-sans); font-size: 80px; line-height: 80px; font-weight: 600; letter-spacing: -0.04em; }
+.narration { font-family: var(--font-story); font-size: 22px; line-height: 32px; font-weight: 400; font-style: italic; }

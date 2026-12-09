@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matka & Mathani — slow dairy, set in clay and churned by hand</title>
+  <meta name="description" content="Curd set overnight in an earthen pot, churned by hand into butter and ghee. Scroll through one morning on the farm.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&family=Tiro+Devanagari+Hindi:ital@1&display=swap">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <!-- Preloader: a clay pot fills with milk as chapter 1 loads -->
+  <div class="preloader" id="preloader" role="status" aria-live="polite">
+    <svg class="preloader-pot" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <clipPath id="pot-inside"><path d="M30 40 h60 q6 0 5 8 l-6 46 q-2 14 -16 14 h-26 q-14 0 -16 -14 l-6 -46 q-1 -8 5 -8z"/></clipPath>
+      </defs>
+      <path class="pot-body" d="M30 40 h60 q6 0 5 8 l-6 46 q-2 14 -16 14 h-26 q-14 0 -16 -14 l-6 -46 q-1 -8 5 -8z"/>
+      <g clip-path="url(#pot-inside)">
+        <rect class="pot-milk" id="pot-milk" x="20" y="108" width="80" height="80"/>
+      </g>
+      <rect class="pot-rim" x="24" y="32" width="72" height="10" rx="5"/>
+    </svg>
+    <p class="preloader-count"><span id="preload-pct">0</span>%</p>
+    <p class="preloader-line narration">Subah ho rahi hai...</p>
+  </div>
+
+  <header class="site-header">
+    <a class="wordmark" href="#top">Matka &amp; Mathani</a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#story">Our story</a>
+      <a href="#shop">Products</a>
+      <a class="btn btn-lime btn-sm" href="#shop">Shop now</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Chapter 1: Dawn at the gaushala -->
+    <section class="chapter" id="story" data-chapter="1" data-frames="120"
+             data-src-desktop="../public/frames/ch1-desktop/frame_{n}.webp"
+             data-src-mobile="../public/frames/ch1-mobile/frame_{n}.webp"
+             aria-labelledby="ch1-title">
+      <div class="chapter-stage">
+        <canvas class="chapter-canvas" aria-hidden="true"></canvas>
+        <div class="chapter-veil" aria-hidden="true"></div>
+        <div class="chapter-copy">
+          <p class="eyebrow-pill">Chapter 01 · Dawn</p>
+          <h1 class="chapter-title display-xl" id="ch1-title">Har subah yahan se shuru hoti hai.</h1>
+          <p class="chapter-text narration">Before the village wakes, Gauri is already up, waiting for the first light over the fields.</p>
+        </div>
+        <p class="scroll-hint" aria-hidden="true">Scroll</p>
+      </div>
+    </section>
+
+    <!-- Placeholder for chapter 2 until its frames exist -->
+    <section class="next-chapter" aria-labelledby="ch2-title">
+      <p class="eyebrow-pill">Chapter 02 · The milking</p>
+      <h2 class="heading" id="ch2-title">Pehle bachhde ka hissa.</h2>
+      <p class="body-lg">The calf drinks first. Only then does the brass bucket come out.</p>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

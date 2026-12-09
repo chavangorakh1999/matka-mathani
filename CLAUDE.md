@@ -40,7 +40,17 @@ Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapte
 - Every claim (calf feeds first, hand-churned, milk per jar, organic) is placeholder until confirmed true for a real farm. No health or medical claims.
 - Accessibility: text contrast per the design system notes, visible focus rings, full keyboard use of the basket and checkout, reduced-motion fallback.
 
+## Prototype (web/)
+
+A dependency-free first build, made where npm installs were unavailable. Port it into Next.js when you set up the app.
+
+- `scripts/build-tokens.mjs` compiles `design-system/tokens.json` into `web/styles/tokens.css`. Rerun after any token change.
+- `web/index.html`: preloader (clay pot filling with milk), header, chapter 1 scroll scene, chapter 2 placeholder.
+- `web/js/frame-sequence.js`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling. Becomes a `useFrameSequence` hook.
+- `web/js/main.js`: scroll progress per chapter (film over the first 85%, text fades in from 62%), desktop or mobile frame set by viewport, reduced-motion still.
+- Run it: from the repo root, `python3 -m http.server 8765`, then open http://localhost:8765/web/
+
 ## Status
 
-- Done: story, design system, chapter 1 video and frames (desktop + mobile).
-- Next: chapter 2 (the calf first, then milk in a brass bucket, shown indirectly), the preloader, the scroll-scene component, then the shop.
+- Done: story, design system, chapter 1 video and frames (desktop + mobile), prototype of the preloader and chapter 1.
+- Next: set up Next.js + GSAP + Lenis and port the prototype; chapter 2 (the calf first, then milk in a brass bucket, shown indirectly); then the shop.
