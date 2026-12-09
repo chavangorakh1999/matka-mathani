@@ -26,7 +26,7 @@ Motion (Veo), from the master image:
 Animate this scene: the cow slowly wakes, lifts her head toward the sunrise, ears wiggle gently, the bell swings a little, birds cross the sky; at the end she turns her head and looks gently at the camera. The calf stays lying in the same place the whole time. Nothing appears or disappears. Static camera, smooth gentle animated-film motion, about 10 seconds.
 ```
 
-## Chapter 2: The milking (next)
+## Chapter 2: The milking (done, desktop)
 
 Show it indirectly; the filters reject the act itself. Start a new chat after any refusal.
 
@@ -49,6 +49,64 @@ Same cowshed and style. A village woman in a simple saree, seen only from behind
 ```
 
 Bucket fill stages (for the litre counter): the same brass bucket at the same angle, empty, one-third, two-thirds and full with froth, on plain white.
+
+## Continuity for chapters 3 to 6
+
+Start each chapter from the previous chapter's last frame (upload it as the reference image) so the crossfade reads as one camera move. Keep the same kitchen corner for chapters 3 to 6: a mud-plastered wall, a wooden shelf with brass vessels, a small window on the left. People appear only as hands and forearms with glass bangles; no faces. Make each video 10 s, static or very slow push-in camera, then a 9:16 version of the same scene.
+
+## Chapter 3: The slow boil
+
+```
+Stylised 3D illustration of a cosy village kitchen corner in the morning. A round clay handi full of milk sits on a small mud chulha with a gentle wood fire glowing underneath. A thick creamy layer of malai is forming on top of the milk, soft steam curls up into a sunbeam from a small window on the left. Brass vessels on a wooden shelf, a mud-plastered wall, a few dried cow-dung cakes and sticks stacked beside the chulha. Warm, calm, cosy. No people, no text.
+```
+
+Motion (Veo):
+
+```
+Animate this scene: the flames flicker softly, steam rises and curls slowly, the malai layer on the milk gently wrinkles and thickens. Very slow push-in toward the pot. Nothing appears or disappears. About 10 seconds.
+```
+
+## Chapter 4: Setting the curd (night)
+
+```
+Same kitchen corner, now at night, lit by a small clay oil lamp and moonlight from the window. A round earthen matka sits on a woven ring, its mouth covered with a white muslin cloth tied with string. A small brass bowl with a spoon rests beside it. Deep blue night outside the window with stars and a crescent moon. Quiet and peaceful. No people, no text.
+```
+
+Motion (Veo):
+
+```
+Animate this scene: the lamp flame flickers gently, the moon moves slowly across the window and the stars twinkle, then the sky outside slowly turns from deep blue to soft dawn pink. The matka stays still. Static camera. About 10 seconds.
+```
+
+Optional opener (before the cloth goes on): "Two hands with glass bangles pour warm milk from the clay handi into the matka and add one spoon of curd from a small brass bowl."
+
+## Chapter 5: The bilona
+
+```
+Same kitchen corner at early dawn. A tall wooden churning stick (mathani) stands upright inside the earthen matka, held by a rope loop to a wooden post. A cotton rope is wrapped around the stick, and two hands with glass bangles hold the two ends of the rope. Thick white curd inside the matka with soft white butter starting to gather on top. Warm soft light from the window. No faces, no text.
+```
+
+Motion (Veo):
+
+```
+Animate this scene: the hands pull the rope ends back and forth in turn, so the wooden churning stick spins one way then the other inside the pot. The curd swirls and soft white butter slowly gathers and rises to the top. Static camera, rhythmic gentle motion. About 10 seconds.
+```
+
+End frame to aim for: a ball of white makkhan lifted out on a wooden ladle, the pot of buttermilk behind it.
+
+## Chapter 6: Golden ghee
+
+```
+Same kitchen corner in morning light. A black iron kadhai on the mud chulha with a soft wood fire. Inside, white butter is melting into clear, bubbling golden ghee. A brass ladle rests on the rim. Beside the chulha, an empty glass jar with a green lid and a small steel dolchi wait on a wooden plank. Warm golden glow, cosy. No people, no text.
+```
+
+Motion (Veo):
+
+```
+Animate this scene: the white butter slowly melts and turns from white to clear deep gold, small bubbles rise and settle, a light shimmer of heat above the kadhai. Slow push-in. Nothing appears or disappears. About 10 seconds.
+```
+
+The glass jar and dolchi at the end lead straight into the shop's 3D jar.
 
 ## Words to avoid
 

@@ -40,6 +40,62 @@ const chapters: StoryChapter[] = [
     stat: { countTo: 8, unit: 'L', caption: 'fresh milk this morning' },
     length: 3.2,
   },
+  {
+    field: 'clay',
+    pending: 'milk in a clay pot on a wood-fired chulha, malai forming',
+    ghostWord: 'Ubaal',
+    eyebrow: 'Chapter 03 · The slow boil',
+    titleLines: ['Dheemi aanch,'],
+    accent: 'poora swaad.',
+    note: {
+      label: '07:30 AM · The chulha',
+      text: 'The milk goes into a clay handi over a low wood fire and stays there for hours. A thick layer of malai gathers on top.',
+    },
+    stat: { value: '4', unit: 'hrs', caption: 'on a low flame' },
+    length: 2.6,
+  },
+  {
+    field: 'night',
+    pending: 'warm milk in a matka, a spoon of old curd, a cloth tied over it, the night passing',
+    ghostWord: 'Dahi',
+    eyebrow: 'Chapter 04 · Setting the curd',
+    titleLines: ['Ek raat'],
+    accent: 'ka intezaar.',
+    note: {
+      label: '10:00 PM · The matka',
+      text: 'Once it is just warm to the touch, a spoon of yesterday’s curd goes in. The matka is covered and left alone till morning.',
+    },
+    stat: { countTo: 8, unit: 'hrs', caption: 'for the curd to set' },
+    length: 2.6,
+  },
+  {
+    field: 'butter',
+    pending: 'a wooden mathani turned with a rope in the matka, makkhan rising to the top',
+    ghostWord: 'Bilona',
+    eyebrow: 'Chapter 05 · The bilona',
+    titleLines: ['Haath se,'],
+    accent: 'dhyaan se.',
+    note: {
+      label: '05:30 AM · The churn',
+      text: 'The curd is churned with a wooden mathani, back and forth on a rope, until white makkhan floats up and chaas is left below.',
+    },
+    stat: { countTo: 400, unit: 'turns', caption: 'of the mathani, by hand' },
+    length: 2.8,
+  },
+  {
+    field: 'ghee',
+    pending: 'makkhan melting in an iron kadhai, turning from white to gold',
+    ghostWord: 'Ghee',
+    eyebrow: 'Chapter 06 · Golden ghee',
+    titleLines: ['Sabr'],
+    accent: 'ka sona.',
+    note: {
+      label: '08:00 AM · The kadhai',
+      text: 'The makkhan is heated slowly in an iron kadhai until the water cooks off and it turns clear and golden, smelling of home.',
+    },
+    stat: { value: '25–30', unit: 'L', caption: 'of milk for one litre of ghee' },
+    length: 3,
+  },
 ];
 
 export default function Home() {

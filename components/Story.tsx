@@ -14,8 +14,13 @@ export type ChapterField = 'dawn' | 'milk' | 'clay' | 'night' | 'lime' | 'butter
 
 export type StoryChapter = {
   field: ChapterField;
-  /** Frame URL patterns with `{n}`. Without a mobile set, phones crop the desktop frames at `mobileFocusX`. */
-  frames: { desktop: string; mobile?: string; count: number; mobileFocusX?: number };
+  /**
+   * Frame URL patterns with `{n}`. Without a mobile set, phones crop the desktop frames at `mobileFocusX`.
+   * Leave out until the chapter's video exists: the stage then shows a placeholder scene with `pending`.
+   */
+  frames?: { desktop: string; mobile?: string; count: number; mobileFocusX?: number };
+  /** Short description of the scene still to be made, shown on the placeholder. */
+  pending?: string;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -51,12 +56,12 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const ambientRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const canvasRefs = useRef<(HTMLElement | null)[]>([]);
   const ambientRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const ghostRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const seqs = useRef<FrameSequence[]>([]);
+  const seqs = useRef<(FrameSequence | null)[]>([]);
   const { report, finish } = useLoadProgress();
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
@@ -78,8 +83,10 @@ export function Story({ id, label, chapters, exitField }: Props) {
     if (desktop === null) return;
     let cancelled = false;
     const list = chapters.map((c, i) => {
+      const canvas = canvasRefs.current[i];
+      if (!c.frames || !(canvas instanceof HTMLCanvasElement)) return null;
       const useMobileSet = !desktop && Boolean(c.frames.mobile);
-      const seq = new FrameSequence(canvasRefs.current[i]!, {
+      const seq = new FrameSequence(canvas, {
         pattern: useMobileSet ? c.frames.mobile! : c.frames.desktop,
         count: c.frames.count,
         focusX: desktop || useMobileSet ? 0.5 : (c.frames.mobileFocusX ?? 0.5),
@@ -89,22 +96,24 @@ export function Story({ id, label, chapters, exitField }: Props) {
       return seq;
     });
     seqs.current = list;
+    const lastFrame = (i: number) => (chapters[i].frames?.count ?? 1) - 1;
 
     (async () => {
-      await list[0].load((loaded, totalFrames) => report(loaded / totalFrames));
+      // Chapter 1 always has frames: it drives the preloader.
+      await list[0]?.load((loaded, totalFrames) => report(loaded / totalFrames));
       if (cancelled) return;
-      if (reduced) list[0].draw(chapters[0].frames.count - 1, true);
+      if (reduced) list[0]?.draw(lastFrame(0), true);
       finish();
       ScrollTrigger.refresh();
       for (let i = 1; i < list.length && !cancelled; i++) {
-        await list[i].load();
-        if (reduced) list[i].draw(chapters[i].frames.count - 1, true);
+        await list[i]?.load();
+        if (reduced) list[i]?.draw(lastFrame(i), true);
       }
     })();
 
     return () => {
       cancelled = true;
-      list.forEach((s) => s.destroy());
+      list.forEach((s) => s?.destroy());
       seqs.current = [];
     };
     // chapters is static page data
@@ -135,7 +144,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
           if (canvas) gsap.set(canvas, { opacity, scale: 1 + 0.07 * c.drift });
           const glow = ambientRefs.current[i];
           if (glow) glow.style.opacity = String(opacity);
-          seqs.current[i]?.draw(c.frame * (chapters[i].frames.count - 1));
+          seqs.current[i]?.draw(c.frame * ((chapters[i].frames?.count ?? 1) - 1));
 
           const layer = layerRefs.current[i];
           if (layer) gsap.set(layer, { autoAlpha: c.text, y: (1 - c.textEnter) * 36 - c.textLeave * 36 });
@@ -167,12 +176,12 @@ export function Story({ id, label, chapters, exitField }: Props) {
         {chapters.map((c, i) => (
           <div key={c.eyebrow} className="story-static">
             <div className="story-scene">
-              <canvas
-                ref={(el) => {
+              <SceneLayer
+                chapter={c}
+                className="is-first"
+                setRef={(el) => {
                   canvasRefs.current[i] = el;
                 }}
-                className="story-canvas is-first"
-                aria-hidden="true"
               />
             </div>
             <div className="story-scrim" />
@@ -202,13 +211,13 @@ export function Story({ id, label, chapters, exitField }: Props) {
 
         <div ref={sceneRef} className="story-scene">
           {chapters.map((c, i) => (
-            <canvas
+            <SceneLayer
               key={`canvas-${c.eyebrow}`}
-              ref={(el) => {
+              chapter={c}
+              className={i === 0 ? 'is-first' : ''}
+              setRef={(el) => {
                 canvasRefs.current[i] = el;
               }}
-              className={`story-canvas${i === 0 ? ' is-first' : ''}`}
-              aria-hidden="true"
             />
           ))}
         </div>
@@ -242,6 +251,24 @@ export function Story({ id, label, chapters, exitField }: Props) {
 
       </div>
     </section>
+  );
+}
+
+/** The chapter's picture: its frame canvas, or a placeholder scene until the video exists. */
+function SceneLayer({
+  chapter: c,
+  className,
+  setRef,
+}: {
+  chapter: StoryChapter;
+  className: string;
+  setRef: (el: HTMLElement | null) => void;
+}) {
+  if (c.frames) return <canvas ref={setRef} className={`story-canvas ${className}`} aria-hidden="true" />;
+  return (
+    <div ref={setRef} className={`story-canvas story-placeholder field-${c.field} ${className}`} aria-hidden="true">
+      <span className="story-placeholder-tag">Scene in production · {c.pending}</span>
+    </div>
   );
 }
 

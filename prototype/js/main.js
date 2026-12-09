@@ -25,7 +25,12 @@ const ambient = el('div', 'story-ambient');
 ambient.setAttribute('aria-hidden', 'true');
 const ambients = chapters.map((c, i) => { const cv = el('canvas', i === 0 ? 'is-first' : ''); ambient.append(cv); return cv; });
 const scene = el('div', 'story-scene');
-const canvases = chapters.map((c, i) => { const cv = el('canvas', `story-canvas${i === 0 ? ' is-first' : ''}`); cv.setAttribute('aria-hidden', 'true'); scene.append(cv); return cv; });
+const canvases = chapters.map((c, i) => {
+  const first = i === 0 ? ' is-first' : '';
+  const cv = c.frames ? el('canvas', `story-canvas${first}`) : el('div', `story-canvas story-placeholder field-${c.field}${first}`);
+  if (!c.frames) cv.append(el('span', 'story-placeholder-tag', `Scene in production · ${c.pending}`));
+  cv.setAttribute('aria-hidden', 'true'); scene.append(cv); return cv;
+});
 const scrim = el('div', 'story-scrim');
 stage.append(ambient, scene, scrim);
 const ghosts = chapters.map((c) => { const g = el('p', 'chapter-ghost story-ghost', c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
@@ -50,16 +55,13 @@ const layers = chapters.map((c, i) => {
   stage.append(layer);
   return layer;
 });
-const dots = el('ol', 'story-progress');
-dots.setAttribute('aria-hidden', 'true');
-const dotEls = chapters.map(() => { const d = el('li'); dots.append(d); return d; });
-stage.append(dots);
 story.append(stage);
 
 const baseColor = css('--scene-base');
 const exitColor = css(`--field-${exitField}`);
 
 const seqs = chapters.map((c, i) => {
+  if (!c.frames) return null;
   const useMobile = !desktop && c.frames.mobile;
   return new FrameSequence(canvases[i], {
     pattern: useMobile ? c.frames.mobile : c.frames.desktop,
@@ -85,7 +87,7 @@ function render() {
     canvases[i].style.opacity = o;
     ambients[i].style.opacity = o;
     canvases[i].style.transform = `scale(${1 + 0.07 * c.drift})`;
-    seqs[i].draw(c.frame * (chapters[i].frames.count - 1));
+    seqs[i]?.draw(c.frame * ((chapters[i].frames?.count ?? 1) - 1));
     const layer = layers[i];
     layer.style.opacity = String(c.text);
     layer.style.visibility = c.text > 0.001 ? 'visible' : 'hidden';
@@ -93,21 +95,20 @@ function render() {
     ghosts[i].style.opacity = String(0.5 * c.text);
     ghosts[i].style.translate = `${-50 - 10 + 20 * c.drift}% -50%`;
     if (counts[i]) counts[i].textContent = String(Math.round(chapters[i].stat.countTo * c.frame));
-    dotEls[i].classList.toggle('is-active', i === st.active);
   });
 }
 
 let ticking = false;
 const onScroll = () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { render(); ticking = false; }); };
 
-seqs.forEach((s) => s.resize());
+seqs.forEach((s) => s?.resize());
 seqs[0].load((l, t) => setPreload(l / t)).then(() => {
   setPreload(1);
   setTimeout(() => { preloader.classList.add('is-done'); document.body.classList.remove('is-loading'); }, 300);
-  seqs.forEach((s) => s.resize());
+  seqs.forEach((s) => s?.resize());
   render();
-  seqs.slice(1).forEach((s) => s.load().then(render));
+  seqs.slice(1).forEach((s) => s?.load().then(render));
 });
 addEventListener('scroll', onScroll, { passive: true });
-addEventListener('resize', () => { seqs.forEach((s) => s.resize()); render(); });
+addEventListener('resize', () => { seqs.forEach((s) => s?.resize()); render(); });
 if (reduceMotion) story.classList.add('is-static');

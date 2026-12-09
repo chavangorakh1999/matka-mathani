@@ -31,7 +31,7 @@ Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapte
 
 ## Chapter layout
 
-The story follows "Composition of the story" in `design-system/README.md`: one continuous, borderless pinned stage (`components/Story.tsx`). Each chapter's frames fill the screen height with feathered edges melting into a blurred ambient copy of the same frame; scrims keep the cream text legible; an Anton title with a Tiro italic accent sits top-left, a note bottom-left and one big number bottom-right; a giant ghost word blends into the picture. Between chapters frames crossfade and text hands off; each chapter pushes in slowly; the story fades into the next section's field colour at the end. Add a chapter by adding an entry to the `chapters` array in `app/page.tsx`.
+The story follows "Composition of the story" in `design-system/README.md`: one continuous, borderless pinned stage (`components/Story.tsx`). Each chapter's frames fill the screen height with feathered edges melting into a blurred ambient copy of the same frame; scrims keep the cream text legible; an Anton title with a Tiro italic accent sits top-left, a note bottom-left and one big number bottom-right; a giant ghost word blends into the picture. Between chapters frames crossfade and text hands off; each chapter pushes in slowly; the story fades into the next section's field colour at the end. Add a chapter by adding an entry to the `chapters` array in `app/page.tsx`. A chapter without `frames` shows a placeholder scene in its field colour labelled with `pending`; add `frames` once its video is extracted.
 
 Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, so on large or retina screens they are upscaled. Regenerate at 1080p or upscale the videos before extracting frames for a sharper picture. Matching the last frame of one chapter to the first of the next makes the crossfades read as one camera move.
 
@@ -46,7 +46,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 
 - `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, the story (chapters 1 and 2), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
+- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; 3 to 6 show a placeholder scene until their videos exist), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
 - `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links and a live basket count.
 - `components/Basket.tsx`: front-end basket context (count, total, add); checkout comes with the backend.
 - `lib/products.ts`: ghee variants (glass jar 250 ml / 500 ml / 1 L, steel dolchi 1 / 2 / 5 L) with placeholder prices.
@@ -66,4 +66,4 @@ The Next.js code was written in a workspace without npm access, so it has not be
 - Chapter 2 is in with desktop frames. Open question: this video shows the milker's face, which the "hands, arms or backs only" rule excludes; keep or regenerate is the owner's call.
 - Content brief: Rosier Foods' A2 bilona ghee page (rosierfoods.com/collections/ghee) was the reference for the product range, the lab-testing story and the FAQ topics. Our copy, prices and brand are our own; don't copy their text, images or logo.
 - The Process cards reuse chapter frames as placeholders; replace them with dedicated stills (matka of curd, the churn, ghee in the kadhai).
-- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; chapter 3 (the slow boil); a basket drawer and checkout.
+- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; videos for chapters 3 to 6 (prompts in `docs/image-prompts.md`); a basket drawer and checkout.
