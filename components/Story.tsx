@@ -56,7 +56,6 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const ghostRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const dotRefs = useRef<(HTMLLIElement | null)[]>([]);
   const seqs = useRef<FrameSequence[]>([]);
   const { report, finish } = useLoadProgress();
   const [desktop, setDesktop] = useState<boolean | null>(null);
@@ -125,6 +124,8 @@ export function Story({ id, label, chapters, exitField }: Props) {
         if (!stage) return;
 
         stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
+        // The header draws its story progress line from this.
+        document.documentElement.style.setProperty('--story-progress', String(progress));
         gsap.set([ambientRef.current, sceneRef.current, scrimRef.current], { opacity: 1 - st.exit });
 
         st.chapters.forEach((c, i) => {
@@ -144,7 +145,6 @@ export function Story({ id, label, chapters, exitField }: Props) {
           const count = countRefs.current[i];
           const countTo = chapters[i].stat.countTo;
           if (count && countTo !== undefined) count.textContent = String(Math.round(countTo * c.frame));
-          dotRefs.current[i]?.classList.toggle('is-active', i === st.active);
         });
       };
 
@@ -240,16 +240,6 @@ export function Story({ id, label, chapters, exitField }: Props) {
           </div>
         ))}
 
-        <ol className="story-progress" aria-hidden="true">
-          {chapters.map((c, i) => (
-            <li
-              key={`dot-${c.eyebrow}`}
-              ref={(el) => {
-                dotRefs.current[i] = el;
-              }}
-            />
-          ))}
-        </ol>
       </div>
     </section>
   );

@@ -21,25 +21,97 @@
     <p class="preloader-line narration">Subah ho rahi hai...</p>
   </div>
 
-  <header class="site-header">
-    <a class="wordmark" href="#top">Matka &amp; Mathani</a>
-    <nav class="site-nav" aria-label="Main">
-      <a href="#story">Our story</a>
-      <a href="#shop">Products</a>
-      <a class="btn btn-lime btn-sm" href="#shop">Shop now</a>
-    </nav>
+  <header class="site-header" id="site-header">
+    <div class="site-header-inner">
+      <a class="wordmark" href="#top">Matka <span>&amp;</span> Mathani</a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="#story">Our story</a><a href="#ghee">Ghee</a><a href="#lab">Lab report</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="site-actions">
+        <a class="basket-btn" href="#ghee" aria-label="Basket, 0 items"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 8h14l-1.5 11a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="basket-count">0</span></a>
+        <a class="btn btn-lime btn-sm" href="#ghee">Shop ghee</a>
+      </div>
+    </div>
+    <div class="story-line" aria-hidden="true"></div>
   </header>
 
   <main id="top">
     <!-- Built by js/main.js from js/story-config.js -->
     <section class="story" id="story" aria-label="How our dairy is made"></section>
 
-    <section class="next-chapter field-clay" aria-labelledby="ch3-title">
-      <p class="chapter-micro">Chapter 03 · The slow boil</p>
-      <h2 class="heading" id="ch3-title">Dheemi aanch, poora swaad.</h2>
-      <p class="body-lg">The milk warms over a wood fire until a thick layer of malai forms on top.</p>
+    <section class="section process field-clay" aria-labelledby="process-title">
+      <div class="section-head"><p class="section-num" aria-hidden="true">01</p><div>
+        <h2 class="section-title" id="process-title">Haath se banaya<span class="accent">jaise dadi banati thi.</span></h2>
+        <p class="section-lede">Three steps, no shortcuts. Curd, not cream. A wooden churner, not a machine. A low flame, not a timer.</p></div></div>
+      <ol class="step-cards">
+        <li class="step-card"><div class="step-img" style="background-image:url(../public/frames/ch2-desktop/frame_060.webp)"></div><p class="step-index">01</p><h3 class="step-title">Set in clay</h3><p class="step-text">Milk is boiled slowly, cooled, and set overnight in earthen matkas with a spoon of yesterday’s curd.</p></li>
+        <li class="step-card"><div class="step-img" style="background-image:url(../public/frames/ch1-desktop/frame_100.webp)"></div><p class="step-index">02</p><h3 class="step-title">Churned by hand</h3><p class="step-text">At dawn the curd is churned with a wooden mathani until the butter rises and the buttermilk separates.</p></li>
+        <li class="step-card"><div class="step-img" style="background-image:url(../public/frames/ch2-desktop/frame_110.webp)"></div><p class="step-index">03</p><h3 class="step-title">Warmed till gold</h3><p class="step-text">The butter is heated over a low flame for hours, until it turns clear gold and smells nutty.</p></li>
+      </ol>
+    </section>
+
+    <section class="section shop" id="ghee" aria-labelledby="shop-title">
+      <p class="ghost-word" aria-hidden="true">Ghee</p>
+      <div class="shop-grid">
+        <div class="shop-copy">
+          <p class="section-num" aria-hidden="true">02</p>
+          <h2 class="section-title" id="shop-title">Bilona ghee<span class="accent">sabr ka sona.</span></h2>
+          <p class="section-lede">Curd set overnight in clay pots, churned by hand at dawn, and the butter warmed slowly over a low flame until it turns gold and smells of home.</p>
+          <fieldset class="choice"><legend class="choice-label">Container</legend>
+            <div class="segmented"><button class="is-on">Glass jar</button><button>Steel dolchi</button></div>
+            <p class="choice-note">See the grain of the ghee. Best for the kitchen shelf.</p></fieldset>
+          <fieldset class="choice"><legend class="choice-label">Size</legend>
+            <div class="chips"><button>250 ml</button><button class="is-on">500 ml</button><button>1 L</button></div></fieldset>
+          <div class="buy-row"><p class="price">₹1,199<span>Glass jar · 500 ml</span></p><button class="btn btn-lg">Add to basket</button></div>
+          <p class="shop-fineprint">Delivered in 2–4 days · Batch lab report with every jar</p>
+        </div>
+        <div class="shop-stage">
+          <div class="shop-model"><div class="shop-model-fallback"></div></div>
+          <p class="shop-stat"><span class="stat-num">25–30 L</span><span class="stat-caption">of milk for every kilo of ghee</span></p>
+          <p class="shop-hint">Drag to turn</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section lab field-milk" id="lab" aria-labelledby="lab-title">
+      <div class="section-head"><p class="section-num" aria-hidden="true">03</p><div>
+        <h2 class="section-title" id="lab-title">Har batch, test kiya<span class="accent">every batch, tested.</span></h2>
+        <p class="section-lede">Each batch goes to an independent food lab before it is jarred. The batch number on your jar opens its report.</p></div></div>
+      <div class="lab-card">
+        <div class="lab-card-head"><p class="chapter-micro">Sample batch · MM-0412</p><p class="lab-badge">Report available</p></div>
+        <ul class="lab-list">
+          <li><span class="lab-tick"></span><span class="lab-name">Milk fat</span><span class="lab-note">Confirms it is pure milk fat, nothing added.</span></li>
+          <li><span class="lab-tick"></span><span class="lab-name">Adulteration</span><span class="lab-note">Screens for vegetable oils and animal fats.</span></li>
+          <li><span class="lab-tick"></span><span class="lab-name">Pesticide residue</span><span class="lab-note">Checked against food-safety limits.</span></li>
+          <li><span class="lab-tick"></span><span class="lab-name">Heavy metals</span><span class="lab-note">Lead, cadmium, arsenic, mercury.</span></li>
+          <li><span class="lab-tick"></span><span class="lab-name">Trans fats</span><span class="lab-note">Measured, so you know the number.</span></li>
+        </ul>
+        <a class="btn btn-outline" href="#lab">View sample report</a>
+        <p class="lab-fineprint">Sample shown for the concept; real reports are linked per batch.</p>
+      </div>
+    </section>
+
+    <section class="section faq field-milk" id="faq" aria-labelledby="faq-title">
+      <div class="section-head"><p class="section-num" aria-hidden="true">04</p><div><h2 class="section-title" id="faq-title">Aapke sawaal<span class="accent">your questions.</span></h2></div></div>
+      <div class="faq-list">
+        <details class="faq-item" open><summary>What makes bilona ghee different?</summary><p>It is made from curd, not cream. The curd is churned by hand into butter, and the butter is slowly heated into ghee.</p></details>
+        <details class="faq-item"><summary>Why does it cost more than regular ghee?</summary><p>Because of the milk.</p></details>
+        <details class="faq-item"><summary>Glass jar or steel dolchi?</summary><p>Glass for the shelf, steel for larger packs.</p></details>
+        <details class="faq-item"><summary>How should I store it?</summary><p>Lid closed, dry spoon, away from sunlight.</p></details>
+      </div>
     </section>
   </main>
+  <section class="section closing field-night" aria-labelledby="closing-title">
+    <p class="ghost-word" aria-hidden="true">Kal</p>
+    <div class="closing-band">
+      <div><h2 class="section-title" id="closing-title">Kal subah<span class="accent">taaza, aapke darwaze par.</span></h2>
+        <p class="section-lede">Get a note when a new batch is churned, and first pick of the small jars.</p></div>
+      <form class="subscribe"><label for="email" class="choice-label">Email</label>
+        <div class="subscribe-row"><input id="email" type="email" placeholder="you@example.com"><button type="submit" class="btn btn-lime">Notify me</button></div></form>
+    </div>
+  </section>
+  <footer class="site-footer field-night"><div class="footer-grid"><div><p class="wordmark">Matka <span>&amp;</span> Mathani</p><p class="footer-note">Slow dairy, set in clay and churned by hand. A concept brand.</p></div>
+    <nav aria-label="Footer"><a href="#story">Our story</a><a href="#ghee">Ghee</a><a href="#lab">Lab report</a><a href="#faq">FAQ</a></nav></div></footer>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

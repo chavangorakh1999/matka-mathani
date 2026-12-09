@@ -46,7 +46,12 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 
 - `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, the story (chapters 1 and 2), chapter 3 placeholder.
+- `app/page.tsx`: preloader, header, the story (chapters 1 and 2), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
+- `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links and a live basket count.
+- `components/Basket.tsx`: front-end basket context (count, total, add); checkout comes with the backend.
+- `lib/products.ts`: ghee variants (glass jar 250 ml / 500 ml / 1 L, steel dolchi 1 / 2 / 5 L) with placeholder prices.
+- `components/sections/GheeShop.tsx` + `components/GheeModel.tsx`: the configurator. Container and size selectors drive a React Three Fiber model built procedurally (lathe geometry: glass jar with ghee inside and a green lid, or a steel dolchi with a handle) that eases to the new size; loaded client-only with a still fallback.
+- `components/sections/Process.tsx`, `LabReport.tsx`, `Faq.tsx`, `Closing.tsx`: the numbered content sections in the reference placement (big outlined numeral, title with italic accent, content), each on a field colour with rounded top edges overlapping the previous section.
 - `components/SmoothScroll.tsx`: Lenis driven by the GSAP ticker, feeding ScrollTrigger; scroll is held until the preloader finishes.
 - `components/Story.tsx`: the whole story as one pinned stage. One ScrollTrigger maps scroll to a story position; `lib/story-timeline.ts` (pure maths, unit-testable) returns per-chapter visibility, frame progress, text in/out, background mix, the boundary "breath" and the exit fade. Chapter 1 loads first and drives the preloader; later chapters load after it. Phones use the mobile frame set or crop the desktop set at `mobileFocusX`. Reduced motion renders each chapter as a still screen.
 - `components/Preloader.tsx` + `components/LoadProgress.tsx`: the clay pot fills as chapter 1's frames load.
@@ -59,4 +64,6 @@ The Next.js code was written in a workspace without npm access, so it has not be
 
 - Done: story, design system, chapter 1 video and frames (desktop + mobile), Next.js + GSAP + Lenis app with the preloader and chapter 1 (not yet built or run).
 - Chapter 2 is in with desktop frames. Open question: this video shows the milker's face, which the "hands, arms or backs only" rule excludes; keep or regenerate is the owner's call.
-- Next: install, run and fix; a vertical chapter 2 video; chapter 3 (the slow boil); then the shop.
+- Content brief: Rosier Foods' A2 bilona ghee page (rosierfoods.com/collections/ghee) was the reference for the product range, the lab-testing story and the FAQ topics. Our copy, prices and brand are our own; don't copy their text, images or logo.
+- The Process cards reuse chapter frames as placeholders; replace them with dedicated stills (matka of curd, the churn, ghee in the kadhai).
+- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; chapter 3 (the slow boil); a basket drawer and checkout.

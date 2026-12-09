@@ -1,8 +1,14 @@
+import { BasketProvider } from '@/components/Basket';
 import { LoadProgressProvider } from '@/components/LoadProgress';
 import { Preloader } from '@/components/Preloader';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SmoothScroll } from '@/components/SmoothScroll';
 import { Story, type StoryChapter } from '@/components/Story';
+import { Closing } from '@/components/sections/Closing';
+import { Faq } from '@/components/sections/Faq';
+import { GheeShop } from '@/components/sections/GheeShop';
+import { LabReport } from '@/components/sections/LabReport';
+import { Process } from '@/components/sections/Process';
 
 const chapters: StoryChapter[] = [
   {
@@ -39,22 +45,20 @@ const chapters: StoryChapter[] = [
 export default function Home() {
   return (
     <LoadProgressProvider>
-      <SmoothScroll>
-        <Preloader />
-        <SiteHeader />
-        <main id="top">
-          <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />
-
-          {/* Placeholder until chapter 3's frames exist; it becomes the next chapter in `chapters`. */}
-          <section className="next-chapter field-clay" aria-labelledby="ch3-title">
-            <p className="chapter-micro">Chapter 03 · The slow boil</p>
-            <h2 className="heading" id="ch3-title">
-              Dheemi aanch, poora swaad.
-            </h2>
-            <p className="body-lg">The milk warms over a wood fire until a thick layer of malai forms on top.</p>
-          </section>
-        </main>
-      </SmoothScroll>
+      <BasketProvider>
+        <SmoothScroll>
+          <Preloader />
+          <SiteHeader />
+          <main id="top">
+            <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />
+            <Process />
+            <GheeShop />
+            <LabReport />
+            <Faq />
+          </main>
+          <Closing />
+        </SmoothScroll>
+      </BasketProvider>
     </LoadProgressProvider>
   );
 }

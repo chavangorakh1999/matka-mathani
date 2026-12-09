@@ -75,6 +75,8 @@ function render() {
   const u = Math.max(0, -story.getBoundingClientRect().top / vh);
   const st = storyState(u, lengths);
   stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
+  document.documentElement.style.setProperty('--story-progress', String(Math.min(1, u / storyLength(lengths))));
+  document.getElementById('site-header').classList.toggle('is-solid', story.getBoundingClientRect().bottom < 72);
   ambient.style.opacity = String(1 - st.exit);
   scene.style.opacity = String(1 - st.exit);
   scrim.style.opacity = String(1 - st.exit);
