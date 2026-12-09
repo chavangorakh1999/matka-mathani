@@ -1,4 +1,4 @@
-// Compiles design-system/tokens.json into web/styles/tokens.css.
+// Compiles design-system/tokens.json into app/tokens.css.
 // Run: node scripts/build-tokens.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -57,7 +57,7 @@ for (const group of tokens.type.groups) {
   }
 }
 
-const out = resolve(root, 'web/styles/tokens.css');
+const out = resolve(root, 'app/tokens.css');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, lines.join('\n') + '\n');
 console.log(`Wrote ${out}`);

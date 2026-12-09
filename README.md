@@ -7,3 +7,12 @@ A scroll-driven storytelling site for a concept dairy brand: from dawn at the co
 - `design-system/`: tokens, brand book and component patterns.
 - `refs/inspiration/`: reference designs.
 - `assets/video/` and `public/frames/`: chapter videos and their scroll frames.
+
+## Run
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. After changing `design-system/tokens.json`, run `npm run tokens`.
