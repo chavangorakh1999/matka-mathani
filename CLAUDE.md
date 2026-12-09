@@ -1,0 +1,46 @@
+# Matka & Mathani: project brief for Claude Code
+
+A concept dairy brand website: an immersive, scroll-driven story that follows milk from the cow, to curd set overnight in an earthen pot (matka), to hand-churning with a wooden churner (mathani, the bilona method), to butter, ghee, buttermilk and paneer, ending in a working shop. It is a portfolio piece showing full-stack and motion work.
+
+Read these before building:
+
+- `docs/story.md`: the concept, the 11 scroll chapters, products, shop interactions and backend scope.
+- `design-system/README.md` and `design-system/tokens.json`: the visual rules and tokens. They override any colour, font or style mentioned in `docs/story.md`. Component patterns live in `design-system/components/` (`bundle.css` plus a `preview.html` and `README.md` per component).
+- `docs/image-prompts.md`: how chapter images and videos are generated (Gemini / Veo), the shared style line, and words the image filters reject.
+- `refs/inspiration/`: `kilnhouse-scroll-site.mp4` (the scroll-storytelling and desktop + mobile reference) and `milko-dairy-landing.webp` (the layout, palette and card style reference). Take inspiration only; do not copy them.
+
+## Stack
+
+- Next.js (App Router, TypeScript), Tailwind mapped to the design tokens (or CSS variables from `tokens.json`).
+- GSAP + ScrollTrigger for scroll scenes, Lenis for smooth scroll.
+- Chapter animation = WebP frame sequences drawn on a `<canvas>`, frame index driven by scroll progress.
+- Backend later: NestJS or Express + PostgreSQL, Razorpay, for catalogue, basket discount, subscriptions, QR batch pages, orders.
+
+## Assets that exist now
+
+| Path | What |
+| --- | --- |
+| `assets/video/ch1-desktop.mp4` | Chapter 1, 1280x720, 10 s, 24 fps. Gauri wakes at sunrise, lifts her head, ends looking at the camera. |
+| `assets/video/ch1-mobile.mp4` | Chapter 1, 720x1280 vertical, same scene. |
+| `public/frames/ch1-desktop/frame_001..120.webp` | Desktop scroll frames, 12 fps extraction. |
+| `public/frames/ch1-mobile/frame_001..120.webp` | Mobile scroll frames. |
+
+Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
+
+## Chapter 1 layout notes
+
+- Desktop: the chapter title goes upper-left, below the leaves and to the right of the sun, in `ink` (dark green) on the peach sky. Narration below it, above the fields.
+- Bring the title in over the last third of the scroll, as the cow opens her eyes: eyebrow "Chapter 01 · Dawn", title "Har subah yahan se shuru hoti hai."
+- Mobile: title in the top sky area.
+
+## Rules
+
+- People appear only as hands, arms or backs; no faces. The cow mascot (working name Gauri) keeps the same brown-and-white markings, curved horns and brass bell in every chapter.
+- Hinglish (Roman script) for chapter titles and story lines; English for product, price and checkout text. No emoji, no exclamation marks.
+- Every claim (calf feeds first, hand-churned, milk per jar, organic) is placeholder until confirmed true for a real farm. No health or medical claims.
+- Accessibility: text contrast per the design system notes, visible focus rings, full keyboard use of the basket and checkout, reduced-motion fallback.
+
+## Status
+
+- Done: story, design system, chapter 1 video and frames (desktop + mobile).
+- Next: chapter 2 (the calf first, then milk in a brass bucket, shown indirectly), the preloader, the scroll-scene component, then the shop.

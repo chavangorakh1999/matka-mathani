@@ -1,0 +1,55 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matka & Mathani</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600&family=Tiro+Devanagari+Hindi:ital@1&display=swap">
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--surface); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .brand { fill:var(--khet); }
+  .fresh { fill:var(--lime); }
+  .tint { fill:var(--sage); }
+  [data-theme="night"] .tint { fill:var(--ghee); }
+  .clay { fill:var(--matka); }
+  .leaf { fill:var(--lime); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-weight:500; font-size:96px; line-height:.95; letter-spacing:-.04em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 4px; font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      khet 144x264 bled off the top (the brand, largest) · lime 128x144 · sage pill 128x48 (ghee at night, where sage melts into the ground) · matka disc r32 once, the pot · bleeding khet tile 160x208 off the right — about 35% of 960x288
+  arrangement one tall khet slab with satellites, bottoms on one line at y=240, space-4 gutters
+  pattern     a literal motif, the sprout: seven lime leaves climbing the slab like a stem in a field, from "a fresh morning on the farm"
+  scales      sides in space-4 multiples; gutters space-4; leaf pitch space-6; corners radius-lg, pill and disc at half their short side
+-->
+<rect class="brand" x="16" y="-24" width="144" height="264" rx="24"/>
+<path class="leaf" d="M88 232 q0 -24 -32 -32 q8 32 32 32z"/>
+<path class="leaf" d="M88 200 q0 -24 32 -32 q-8 32 -32 32z"/>
+<path class="leaf" d="M88 168 q0 -24 -32 -32 q8 32 32 32z"/>
+<path class="leaf" d="M88 136 q0 -24 32 -32 q-8 32 -32 32z"/>
+<path class="leaf" d="M88 104 q0 -24 -32 -32 q8 32 32 32z"/>
+<path class="leaf" d="M88 72 q0 -24 32 -32 q-8 32 -32 32z"/>
+<path class="leaf" d="M88 40 q0 -24 -32 -32 q8 32 32 32z"/>
+<rect class="tint" x="176" y="32" width="128" height="48" rx="24"/>
+<rect class="fresh" x="176" y="96" width="128" height="144" rx="24"/>
+<circle class="clay" cx="240" cy="168" r="32"/>
+<rect class="brand" x="320" y="32" width="176" height="208" rx="24"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Matka &amp;<br>Mathani</h1>
+<p class="tag">Slow dairy, set in clay and churned by hand.</p>
+</div>
+</div>
+</body>
+</html>

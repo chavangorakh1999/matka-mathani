@@ -1,0 +1,46 @@
+/* Matka & Mathani components. Values come from tokens.css; fonts from Google Fonts (Mukta, Tiro Devanagari Hindi italic). */
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-sans); }
+.mm-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; padding: var(--space-5); }
+
+/* Button */
+.mm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-pill); border: 0; background: var(--khet); color: var(--on-khet); font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 600; cursor: pointer; transition: background-color .3s ease-out; }
+.mm-btn:hover { background: var(--khet-hover); }
+.mm-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.mm-btn-lime { background: var(--lime); color: var(--on-lime); }
+.mm-btn-lime:hover { background: var(--lime); box-shadow: inset 0 0 0 2px var(--khet); }
+.mm-btn-sm { height: 34px; padding: 0 var(--space-4); font-size: 13px; }
+.mm-btn-round { width: 44px; padding: 0; }
+.mm-btn-outline { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.mm-btn-outline:hover { background: var(--surface-alt); }
+.mm-btn[disabled] { opacity: .4; cursor: not-allowed; }
+
+/* ProductCard */
+.mm-card { position: relative; display: block; width: 200px; height: 280px; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-alt); box-shadow: inset 0 0 0 0 var(--khet); transition: box-shadow .3s ease-out; }
+.mm-card-art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.mm-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; background: linear-gradient(to top, rgba(13, 32, 22, .72), rgba(13, 32, 22, 0)); }
+.mm-card-name { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); z-index: 1; margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.01em; color: #ffffff; }
+.mm-card-pack { display: block; font-size: 13px; line-height: 18px; font-weight: 500; opacity: .9; }
+.mm-card-selected { box-shadow: inset 0 0 0 4px var(--khet); }
+.mm-card-tag { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-3); border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: var(--khet); color: var(--on-khet); font-size: 14px; line-height: 20px; font-weight: 600; }
+.mm-card-add { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--lime); color: var(--on-lime); font: 600 20px/1 var(--font-sans); cursor: pointer; }
+.mm-card-add:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+/* FeatureTile */
+.mm-tile { display: flex; gap: var(--space-4); align-items: center; width: 300px; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--khet); color: var(--on-khet); }
+.mm-tile-badge { flex: none; width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: var(--lime); color: var(--on-lime); }
+.mm-tile-title { margin: 0; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.mm-tile-text { margin: 2px 0 0; font-size: 13px; line-height: 18px; }
+.mm-tile-light { background: var(--lime); color: var(--on-lime); }
+.mm-tile-light .mm-tile-badge { background: var(--khet); color: var(--lime); }
+
+/* ChapterTitle */
+.mm-chapter { max-width: 640px; padding: var(--space-7) var(--space-6); }
+.mm-eyebrow { display: inline-block; margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--lime); color: var(--on-lime); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.mm-chapter-title { margin: var(--space-4) 0 0; font-size: 56px; line-height: 56px; letter-spacing: -.03em; font-weight: 500; color: var(--ink); }
+.mm-chapter-text { margin: var(--space-5) 0 0; font-family: var(--font-story); font-style: italic; font-size: 22px; line-height: 32px; color: var(--ink-muted); }
+
+/* Counter */
+.mm-counter { display: inline-flex; flex-direction: column; gap: var(--space-1); }
+.mm-counter-num { font-size: 80px; line-height: 80px; font-weight: 600; letter-spacing: -.04em; color: var(--khet); font-variant-numeric: tabular-nums; }
+.mm-counter-unit { font-size: 28px; letter-spacing: 0; margin-left: 4px; }
+.mm-counter-label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-muted); }
