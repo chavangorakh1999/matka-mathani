@@ -1,6 +1,7 @@
 import { BasketProvider } from '@/components/Basket';
 import { LoadProgressProvider } from '@/components/LoadProgress';
 import { Preloader } from '@/components/Preloader';
+import { ScrollEffects } from '@/components/ScrollEffects';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SmoothScroll } from '@/components/SmoothScroll';
 import { Story, type StoryChapter } from '@/components/Story';
@@ -23,6 +24,11 @@ const chapters: StoryChapter[] = [
       text: 'Before the village wakes, Gauri is already up, waiting for the first light over the fields.',
     },
     stat: { value: '5:42', unit: 'AM', caption: 'first light over the fields' },
+    callouts: [
+      { x: 0.53, y: 0.63, label: 'Pital ki ghanti', at: 0.25 },
+      { x: 0.86, y: 0.8, label: 'Bachhda, abhi neend mein', at: 0.5, side: 'left' },
+    ],
+    particles: 'dust',
     length: 3.2,
   },
   {
@@ -38,11 +44,17 @@ const chapters: StoryChapter[] = [
       text: 'The calf has had her fill. Only then does the brass bucket come out, one slow pull at a time.',
     },
     stat: { countTo: 8, unit: 'L', caption: 'fresh milk this morning' },
+    callouts: [
+      { x: 0.55, y: 0.82, label: 'Pital ki baalti', at: 0.3 },
+      { x: 0.78, y: 0.64, label: 'Pehle iska hissa', at: 0.55 },
+    ],
+    particles: 'dust',
     length: 3.2,
   },
   {
     field: 'clay',
-    pending: 'milk in a clay pot on a wood-fired chulha, malai forming',
+    // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
+    frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
     ghostWord: 'Ubaal',
     eyebrow: 'Chapter 03 · The slow boil',
     titleLines: ['Dheemi aanch,'],
@@ -52,11 +64,18 @@ const chapters: StoryChapter[] = [
       text: 'The milk goes into a clay handi over a low wood fire and stays there for hours. A thick layer of malai gathers on top.',
     },
     stat: { value: '4', unit: 'hrs', caption: 'on a low flame' },
+    callouts: [
+      { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.15 },
+      { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.35 },
+    ],
+    particles: 'embers',
     length: 2.6,
   },
   {
     field: 'night',
     pending: 'warm milk in a matka, a spoon of old curd, a cloth tied over it, the night passing',
+    sketch: 'curd',
+    particles: 'stars',
     ghostWord: 'Dahi',
     eyebrow: 'Chapter 04 · Setting the curd',
     titleLines: ['Ek raat'],
@@ -71,6 +90,8 @@ const chapters: StoryChapter[] = [
   {
     field: 'butter',
     pending: 'a wooden mathani turned with a rope in the matka, makkhan rising to the top',
+    sketch: 'churn',
+    particles: 'flecks',
     ghostWord: 'Bilona',
     eyebrow: 'Chapter 05 · The bilona',
     titleLines: ['Haath se,'],
@@ -85,6 +106,8 @@ const chapters: StoryChapter[] = [
   {
     field: 'ghee',
     pending: 'makkhan melting in an iron kadhai, turning from white to gold',
+    sketch: 'ghee',
+    particles: 'embers',
     ghostWord: 'Ghee',
     eyebrow: 'Chapter 06 · Golden ghee',
     titleLines: ['Sabr'],
@@ -113,6 +136,7 @@ export default function Home() {
             <Faq />
           </main>
           <Closing />
+          <ScrollEffects />
         </SmoothScroll>
       </BasketProvider>
     </LoadProgressProvider>

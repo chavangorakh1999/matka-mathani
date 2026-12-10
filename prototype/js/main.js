@@ -2,6 +2,10 @@
 import { FrameSequence } from './frame-sequence.js';
 import { storyState, storyLength, mixHex } from './story-timeline.js';
 import { chapters, exitField } from './story-config.js';
+import { applyStoryElements, particleWeights, calloutMarkup } from './story-elements.js';
+import { Particles } from './particles.js';
+import { SKETCHES } from './scene-sketches.js';
+import { tagReveals, PARALLAX, applyParallax } from './reveals.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const desktop = window.matchMedia('(min-width: 768px)').matches;
@@ -28,11 +32,17 @@ const scene = el('div', 'story-scene');
 const canvases = chapters.map((c, i) => {
   const first = i === 0 ? ' is-first' : '';
   const cv = c.frames ? el('canvas', `story-canvas${first}`) : el('div', `story-canvas story-placeholder field-${c.field}${first}`);
-  if (!c.frames) cv.append(el('span', 'story-placeholder-tag', `Scene in production · ${c.pending}`));
+  if (!c.frames) {
+    if (c.sketch) { const sk = el('div', 'story-sketch'); sk.innerHTML = SKETCHES[c.sketch]; cv.append(sk); }
+    cv.append(el('span', 'story-placeholder-tag', 'Sketch · video in production'));
+  }
   cv.setAttribute('aria-hidden', 'true'); scene.append(cv); return cv;
 });
 const scrim = el('div', 'story-scrim');
-stage.append(ambient, scene, scrim);
+const particleCanvas = el('canvas', 'story-particles');
+const marks = el('div', 'story-marks');
+const markSets = chapters.map((c) => { const m = el('div', 'story-mark-set'); m.innerHTML = (c.callouts || []).map(calloutMarkup).join(''); marks.append(m); return m; });
+stage.append(ambient, scene, scrim, particleCanvas, marks);
 const ghosts = chapters.map((c) => { const g = el('p', 'chapter-ghost story-ghost', c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
 const counts = [];
 const layers = chapters.map((c, i) => {
@@ -40,8 +50,9 @@ const layers = chapters.map((c, i) => {
   const head = el('div', 'chapter-head');
   head.append(el('p', 'chapter-micro', c.eyebrow));
   const h = el(i === 0 ? 'h1' : 'h2', 'chapter-title');
-  c.titleLines.forEach((t) => h.append(el('span', 'line', t)));
-  h.append(el('span', 'accent', c.accent));
+  const masked = (cls, text, k) => { const o = el('span', cls); const inner = el('span', 'line-inner', text); inner.style.setProperty('--i', k); o.append(inner); return o; };
+  c.titleLines.forEach((t, k) => h.append(masked('line', t, k)));
+  h.append(masked('accent', c.accent, c.titleLines.length));
   head.append(h);
   const note = el('div', 'chapter-note');
   note.append(el('p', 'chapter-micro', c.note.label), el('p', 'chapter-text', c.note.text));
@@ -55,7 +66,13 @@ const layers = chapters.map((c, i) => {
   stage.append(layer);
   return layer;
 });
+const rail = el('div', 'story-rail');
+const track = el('span', 'story-rail-track'); const railFill = el('span', 'story-rail-fill'); track.append(railFill);
+const railList = el('ol');
+const railSteps = chapters.map((c) => { const li = el('li', 'story-rail-step'); li.append(el('span', 'story-rail-dot'), el('span', 'story-rail-label', c.ghost)); railList.append(li); return li; });
+rail.append(track, railList); stage.append(rail);
 story.append(stage);
+const particles = new Particles(particleCanvas);
 
 const baseColor = css('--scene-base');
 const exitColor = css(`--field-${exitField}`);
@@ -79,9 +96,6 @@ function render() {
   stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
   document.documentElement.style.setProperty('--story-progress', String(Math.min(1, u / storyLength(lengths))));
   document.getElementById('site-header').classList.toggle('is-solid', story.getBoundingClientRect().bottom < 72);
-  ambient.style.opacity = String(1 - st.exit);
-  scene.style.opacity = String(1 - st.exit);
-  scrim.style.opacity = String(1 - st.exit);
   st.chapters.forEach((c, i) => {
     const o = String(i === 0 ? 1 : c.enter);
     canvases[i].style.opacity = o;
@@ -96,6 +110,9 @@ function render() {
     ghosts[i].style.translate = `${-50 - 10 + 20 * c.drift}% -50%`;
     if (counts[i]) counts[i].textContent = String(Math.round(chapters[i].stat.countTo * c.frame));
   });
+  applyStoryElements(st, { layers, marks: markSets, scenes: canvases, rail, railFill, railSteps, scene, ambient, scrim }, chapters.map((c) => c.callouts));
+  particles.setWeights(particleWeights(st, chapters.map((c) => c.particles)));
+  parallax();
 }
 
 let ticking = false;
@@ -110,5 +127,19 @@ seqs[0].load((l, t) => setPreload(l / t)).then(() => {
   seqs.slice(1).forEach((s) => s?.load().then(render));
 });
 addEventListener('scroll', onScroll, { passive: true });
+particles.start();
+addEventListener('resize', () => particles.resize());
+
+/* Section entrances and parallax (the app does these with GSAP ScrollTrigger) */
+const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+tagReveals(document).forEach((n) => io.observe(n));
+const plx = PARALLAX.flatMap((p) => Array.from(document.querySelectorAll(p.selector)).filter((n) => !n.closest('.story')).map((n) => ({ n, p, sec: n.closest('.section') || n })));
+function parallax() {
+  for (const { n, p, sec } of plx) {
+    const r = sec.getBoundingClientRect();
+    const t = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));
+    applyParallax(n, p.prop, p.from + (p.to - p.from) * t);
+  }
+}
 addEventListener('resize', () => { seqs.forEach((s) => s?.resize()); render(); });
 if (reduceMotion) story.classList.add('is-static');

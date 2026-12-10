@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { FrameSequence } from '@/lib/frame-sequence';
 import { mixHex, storyLength, storyState } from '@/lib/story-timeline';
+import { applyStoryElements, particleWeights, type Callout } from '@/lib/story-elements';
+import { Particles, type ParticleMode } from '@/lib/particles';
+import { SKETCHES, type SketchKind } from '@/lib/scene-sketches';
 import { useLoadProgress } from './LoadProgress';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -19,8 +22,14 @@ export type StoryChapter = {
    * Leave out until the chapter's video exists: the stage then shows a placeholder scene with `pending`.
    */
   frames?: { desktop: string; mobile?: string; count: number; mobileFocusX?: number };
-  /** Short description of the scene still to be made, shown on the placeholder. */
+  /** Short description of the scene still to be made (notes for whoever makes the video). */
   pending?: string;
+  /** Animated line-art scene shown until the video exists. */
+  sketch?: SketchKind;
+  /** Labels that draw a line to points in the frame (desktop frames only). */
+  callouts?: Callout[];
+  /** Particles over the scene while this chapter is on screen. */
+  particles?: ParticleMode;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -61,6 +70,12 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const ghostRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const markRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const railRef = useRef<HTMLDivElement>(null);
+  const railFillRef = useRef<HTMLSpanElement>(null);
+  const railStepRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const particleCanvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<Particles | null>(null);
   const seqs = useRef<(FrameSequence | null)[]>([]);
   const { report, finish } = useLoadProgress();
   const [desktop, setDesktop] = useState<boolean | null>(null);
@@ -120,6 +135,21 @@ export function Story({ id, label, chapters, exitField }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [desktop, reduced, report, finish]);
 
+  // Particles: one loop for the whole stage; chapters only change the mix.
+  useEffect(() => {
+    if (reduced || !particleCanvasRef.current) return;
+    const p = new Particles(particleCanvasRef.current);
+    particlesRef.current = p;
+    p.start();
+    const onResize = () => p.resize();
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      p.stop();
+      particlesRef.current = null;
+    };
+  }, [reduced]);
+
   // One ScrollTrigger maps scroll to story position; storyState() says what each layer does.
   useGSAP(
     () => {
@@ -135,7 +165,6 @@ export function Story({ id, label, chapters, exitField }: Props) {
         stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
         // The header draws its story progress line from this.
         document.documentElement.style.setProperty('--story-progress', String(progress));
-        gsap.set([ambientRef.current, sceneRef.current, scrimRef.current], { opacity: 1 - st.exit });
 
         st.chapters.forEach((c, i) => {
           // Frames crossfade between chapters; each chapter slowly pushes in.
@@ -155,6 +184,24 @@ export function Story({ id, label, chapters, exitField }: Props) {
           const countTo = chapters[i].stat.countTo;
           if (count && countTo !== undefined) count.textContent = String(Math.round(countTo * c.frame));
         });
+
+        // Title masks, callouts, sketches, the rail and the exit into the next section.
+        applyStoryElements(
+          st,
+          {
+            layers: layerRefs.current,
+            marks: markRefs.current,
+            scenes: canvasRefs.current,
+            rail: railRef.current,
+            railFill: railFillRef.current,
+            railSteps: railStepRefs.current,
+            scene: sceneRef.current,
+            ambient: ambientRef.current,
+            scrim: scrimRef.current,
+          },
+          chapters.map((c) => c.callouts),
+        );
+        particlesRef.current?.setWeights(particleWeights(st, chapters.map((c) => c.particles)));
       };
 
       const trigger = ScrollTrigger.create({
@@ -224,6 +271,34 @@ export function Story({ id, label, chapters, exitField }: Props) {
 
         <div ref={scrimRef} className="story-scrim" />
 
+        <canvas ref={particleCanvasRef} className="story-particles" aria-hidden="true" />
+
+        <div className="story-marks" aria-hidden="true">
+          {chapters.map((c, i) => (
+            <div
+              key={`marks-${c.eyebrow}`}
+              ref={(el) => {
+                markRefs.current[i] = el;
+              }}
+              className="story-mark-set"
+            >
+              {c.callouts?.map((co) => (
+                <div
+                  key={co.label}
+                  className={`callout is-${co.side ?? 'right'}`}
+                  style={{ '--x': co.x, '--y': co.y } as CSSProperties}
+                >
+                  <span className="callout-dot" />
+                  <svg className="callout-line" viewBox="0 0 90 46" preserveAspectRatio="none">
+                    <path d="M0 46 L34 2 H90" pathLength={1} />
+                  </svg>
+                  <span className="callout-label">{co.label}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
         {chapters.map((c, i) => (
           <p
             key={`ghost-${c.ghostWord}`}
@@ -249,6 +324,26 @@ export function Story({ id, label, chapters, exitField }: Props) {
           </div>
         ))}
 
+        <div ref={railRef} className="story-rail" aria-hidden="true">
+          <span className="story-rail-track">
+            <span ref={railFillRef} className="story-rail-fill" />
+          </span>
+          <ol>
+            {chapters.map((c, i) => (
+              <li
+                key={`rail-${c.ghostWord}`}
+                ref={(el) => {
+                  railStepRefs.current[i] = el;
+                }}
+                className={`story-rail-step${i === 0 ? ' is-done is-active' : ''}`}
+              >
+                <span className="story-rail-dot" />
+                <span className="story-rail-label">{c.ghostWord}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
       </div>
     </section>
   );
@@ -267,7 +362,8 @@ function SceneLayer({
   if (c.frames) return <canvas ref={setRef} className={`story-canvas ${className}`} aria-hidden="true" />;
   return (
     <div ref={setRef} className={`story-canvas story-placeholder field-${c.field} ${className}`} aria-hidden="true">
-      <span className="story-placeholder-tag">Scene in production · {c.pending}</span>
+      {c.sketch && <div className="story-sketch" dangerouslySetInnerHTML={{ __html: SKETCHES[c.sketch] }} />}
+      <span className="story-placeholder-tag">Sketch · video in production</span>
     </div>
   );
 }
@@ -290,12 +386,18 @@ function ChapterText({
       <div className="chapter-head">
         <p className="chapter-micro">{c.eyebrow}</p>
         <Heading className="chapter-title">
-          {c.titleLines.map((line) => (
+          {c.titleLines.map((line, k) => (
             <span key={line} className="line">
-              {line}
+              <span className="line-inner" style={{ '--i': k } as CSSProperties}>
+                {line}
+              </span>
             </span>
           ))}
-          <span className="accent">{c.accent}</span>
+          <span className="accent">
+            <span className="line-inner" style={{ '--i': c.titleLines.length } as CSSProperties}>
+              {c.accent}
+            </span>
+          </span>
         </Heading>
       </div>
       <div className="chapter-note">

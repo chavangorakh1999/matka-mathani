@@ -3,7 +3,7 @@ const steps = [
   {
     title: 'Set in clay',
     text: 'Milk is boiled slowly, cooled, and set overnight in earthen matkas with a spoon of yesterday’s curd.',
-    image: '/frames/ch2-desktop/frame_060.webp',
+    image: '/frames/ch3-desktop/frame_040.webp',
   },
   {
     title: 'Churned by hand',
