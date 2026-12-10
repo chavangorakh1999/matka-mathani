@@ -113,8 +113,13 @@ const chapters: StoryChapter[] = [
   },
   {
     field: 'ghee',
-    pending: 'makkhan melting in an iron kadhai, turning from white to gold',
-    sketch: 'ghee',
+    // A single Gemini still for now (the push-in and embers give it motion). Swap in a 120-frame
+    // sequence once the video exists.
+    frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 1, mobileFocusX: 0.56 },
+    callouts: [
+      { x: 0.57, y: 0.52, label: 'Makkhan, ghee banta hua', at: 0.15 },
+      { x: 0.15, y: 0.6, label: 'Kaanch ka jaar, intezaar mein', at: 0.5 },
+    ],
     particles: 'embers',
     ghostWord: 'Ghee',
     eyebrow: 'Chapter 06 · Golden ghee',

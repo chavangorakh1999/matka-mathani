@@ -32,6 +32,7 @@ Read these before building:
 | `public/frames/ch4-desktop/frame_001..120.webp` | Chapter 4 desktop frames; phones crop at `mobileFocusX: 0.62` (matka and diya). |
 | `assets/video/ch5-desktop.mp4` | Chapter 5, 1280x720, 10 s (Gemini). Hands with bangles pull the rope; the mathani spins in the matka and makkhan gathers. Hands only. |
 | `public/frames/ch5-desktop/frame_001..120.webp` | Chapter 5 desktop frames; phones crop at `mobileFocusX: 0.55`. |
+| `assets/ch6-desktop-still.png`, `public/frames/ch6-desktop/frame_001.webp` | Chapter 6 as a single still (Gemini, 1600x900): makkhan melting into ghee in an iron kadhai on the chulha, an empty glass jar and steel dolchi waiting. `count: 1` until a video exists. |
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
@@ -52,7 +53,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 
 - `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; 6 shows a placeholder scene until their videos exist), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
+- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; chapter 6 is a single still for now), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
 - `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links and a live basket count.
 - `components/Basket.tsx`: front-end basket context (count, total, add); checkout comes with the backend.
 - `lib/products.ts`: ghee variants (glass jar 250 ml / 500 ml / 1 L, steel dolchi 1 / 2 / 5 L) with placeholder prices.

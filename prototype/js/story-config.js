@@ -46,7 +46,8 @@ export const chapters = [
   },
   {
     field: 'ghee', ghost: 'Ghee', eyebrow: 'Chapter 06 · Golden ghee', titleLines: ['Sabr'], accent: 'ka sona.',
-    pending: 'makkhan melting in an iron kadhai, turning from white to gold', sketch: 'ghee', particles: 'embers',
+    frames: { desktop: '../public/frames/ch6-desktop/frame_{n}.webp', count: 1, mobileFocusX: 0.56 },
+    callouts: [{ x: 0.57, y: 0.52, label: 'Makkhan, ghee banta hua', at: 0.15 }, { x: 0.15, y: 0.6, label: 'Kaanch ka jaar, intezaar mein', at: 0.5 }], particles: 'embers',
     note: { label: '08:00 AM · The kadhai', text: 'The makkhan is heated slowly in an iron kadhai until the water cooks off and it turns clear and golden, smelling of home.' },
     stat: { value: '25–30', unit: 'L', caption: 'of milk for one litre of ghee' },
     length: 3,
