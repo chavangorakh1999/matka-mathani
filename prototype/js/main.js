@@ -5,6 +5,7 @@ import { chapters, exitField } from './story-config.js';
 import { applyStoryElements, particleWeights, calloutMarkup } from './story-elements.js';
 import { Particles } from './particles.js';
 import { SKETCHES } from './scene-sketches.js';
+import { BRIDGE_SVG, applyBridge, splitFrame } from './bridges.js';
 import { tagReveals, PARALLAX, applyParallax } from './reveals.js';
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -42,7 +43,9 @@ const scrim = el('div', 'story-scrim');
 const particleCanvas = el('canvas', 'story-particles');
 const marks = el('div', 'story-marks');
 const markSets = chapters.map((c) => { const m = el('div', 'story-mark-set'); m.innerHTML = (c.callouts || []).map(calloutMarkup).join(''); marks.append(m); return m; });
-stage.append(ambient, scene, scrim, particleCanvas, marks);
+const bridges = el('div', 'story-bridges');
+const bridgeEls = chapters.map((c) => { const b = c.intro || c.outro; if (!b) return null; const d = el('div', 'story-bridge'); d.innerHTML = BRIDGE_SVG[b.kind]; bridges.append(d); return d; });
+stage.append(ambient, scene, scrim, particleCanvas, bridges, marks);
 const ghosts = chapters.map((c) => { const g = el('p', 'chapter-ghost story-ghost', c.ghost); g.setAttribute('aria-hidden', 'true'); stage.append(g); return g; });
 const counts = [];
 const layers = chapters.map((c, i) => {
@@ -101,7 +104,15 @@ function render() {
     canvases[i].style.opacity = o;
     ambients[i].style.opacity = o;
     canvases[i].style.transform = `scale(${1 + 0.07 * c.drift})`;
-    seqs[i]?.draw(c.frame * ((chapters[i].frames?.count ?? 1) - 1));
+    const ch = chapters[i];
+    const split = splitFrame(c.frame, ch.intro, ch.outro);
+    seqs[i]?.draw(split.frame * ((ch.frames?.count ?? 1) - 1));
+    const b = ch.intro || ch.outro;
+    if (b && bridgeEls[i]) {
+      const live = ch.intro ? split.bridge < 1 : split.bridge > 0;
+      bridgeEls[i].style.opacity = String(live ? (i === 0 ? 1 - c.leave : c.visible) : 0);
+      canvases[i].style.filter = applyBridge(bridgeEls[i], b.kind, split.bridge);
+    }
     const layer = layers[i];
     layer.style.opacity = String(c.text);
     layer.style.visibility = c.text > 0.001 ? 'visible' : 'hidden';

@@ -9,6 +9,7 @@ import { mixHex, storyLength, storyState } from '@/lib/story-timeline';
 import { applyStoryElements, particleWeights, type Callout } from '@/lib/story-elements';
 import { Particles, type ParticleMode } from '@/lib/particles';
 import { SKETCHES, type SketchKind } from '@/lib/scene-sketches';
+import { BRIDGE_SVG, applyBridge, splitFrame, type Bridge } from '@/lib/bridges';
 import { useLoadProgress } from './LoadProgress';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -30,6 +31,10 @@ export type StoryChapter = {
   callouts?: Callout[];
   /** Particles over the scene while this chapter is on screen. */
   particles?: ParticleMode;
+  /** An animated hand-off played over the chapter's first frame before its video moves. */
+  intro?: Bridge;
+  /** An animated hand-off played over the chapter's last frame after its video ends. */
+  outro?: Bridge;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -71,6 +76,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const ghostRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const countRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const markRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const bridgeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const railRef = useRef<HTMLDivElement>(null);
   const railFillRef = useRef<HTMLSpanElement>(null);
   const railStepRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -173,7 +179,17 @@ export function Story({ id, label, chapters, exitField }: Props) {
           if (canvas) gsap.set(canvas, { opacity, scale: 1 + 0.07 * c.drift });
           const glow = ambientRefs.current[i];
           if (glow) glow.style.opacity = String(opacity);
-          seqs.current[i]?.draw(c.frame * ((chapters[i].frames?.count ?? 1) - 1));
+          const ch = chapters[i];
+          const split = splitFrame(c.frame, ch.intro, ch.outro);
+          seqs.current[i]?.draw(split.frame * ((ch.frames?.count ?? 1) - 1));
+          const bridge = ch.intro ?? ch.outro;
+          const bridgeEl = bridgeRefs.current[i];
+          if (bridge && bridgeEl) {
+            const live = ch.intro ? split.bridge < 1 : split.bridge > 0;
+            bridgeEl.style.opacity = String(live ? (i === 0 ? 1 - c.leave : c.visible) : 0);
+            const filter = applyBridge(bridgeEl, bridge.kind, split.bridge);
+            if (canvas) canvas.style.filter = filter;
+          }
 
           const layer = layerRefs.current[i];
           if (layer) gsap.set(layer, { autoAlpha: c.text, y: (1 - c.textEnter) * 36 - c.textLeave * 36 });
@@ -272,6 +288,23 @@ export function Story({ id, label, chapters, exitField }: Props) {
         <div ref={scrimRef} className="story-scrim" />
 
         <canvas ref={particleCanvasRef} className="story-particles" aria-hidden="true" />
+
+        <div className="story-bridges" aria-hidden="true">
+          {chapters.map((c, i) => {
+            const bridge = c.intro ?? c.outro;
+            if (!bridge) return null;
+            return (
+              <div
+                key={`bridge-${c.eyebrow}`}
+                ref={(el) => {
+                  bridgeRefs.current[i] = el;
+                }}
+                className="story-bridge"
+                dangerouslySetInnerHTML={{ __html: BRIDGE_SVG[bridge.kind] }}
+              />
+            );
+          })}
+        </div>
 
         <div className="story-marks" aria-hidden="true">
           {chapters.map((c, i) => (
