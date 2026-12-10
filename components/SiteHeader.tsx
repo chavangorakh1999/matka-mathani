@@ -6,7 +6,7 @@ import { useBasket } from './Basket';
 
 const links = [
   { href: '#story', label: 'Our story' },
-  { href: '#ghee', label: 'Ghee' },
+  { href: '#shop', label: 'Shop' },
   { href: '#lab', label: 'Lab report' },
   { href: '#faq', label: 'FAQ' },
 ];
@@ -17,7 +17,7 @@ const links = [
  * milk-white bar once the story is behind you.
  */
 export function SiteHeader() {
-  const { count } = useBasket();
+  const { count, open } = useBasket();
   const [solid, setSolid] = useState(false);
 
   useEffect(() => {
@@ -49,15 +49,15 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="site-actions">
-          <a className="basket-btn" href="#ghee" aria-label={`Basket, ${count} ${count === 1 ? 'item' : 'items'}`}>
+          <button type="button" className="basket-btn" onClick={open} aria-label={`Basket, ${count} ${count === 1 ? 'item' : 'items'}`}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
               <path d="M5 8h14l-1.5 11a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
             <span className="basket-count">{count}</span>
-          </a>
-          <a className="btn btn-lime btn-sm" href="#ghee">
-            Shop ghee
+          </button>
+          <a className="btn btn-lime btn-sm" href="#shop">
+            Shop
           </a>
         </div>
       </div>

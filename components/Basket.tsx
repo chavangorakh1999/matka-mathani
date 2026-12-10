@@ -1,29 +1,49 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { GheeVariant } from '@/lib/products';
+import { findVariant, type Product, type Variant } from '@/lib/catalog';
 
-type Line = { variant: GheeVariant; qty: number };
-type BasketValue = { lines: Line[]; count: number; total: number; add: (v: GheeVariant) => void };
+export type Line = { product: Product; variant: Variant; qty: number };
+
+type BasketValue = {
+  lines: Line[];
+  count: number;
+  total: number;
+  add: (variantId: string) => void;
+  setQty: (variantId: string, qty: number) => void;
+  isOpen: boolean;
+  open: () => void;
+  close: () => void;
+};
 
 const BasketContext = createContext<BasketValue | null>(null);
 
-/** Front-end basket for the concept; checkout and persistence come with the backend. */
+/** Front-end basket for the concept; payment and order storage come with the backend. */
 export function BasketProvider({ children }: { children: ReactNode }) {
-  const [lines, setLines] = useState<Line[]>([]);
-  const add = useCallback((variant: GheeVariant) => {
-    setLines((prev) => {
-      const found = prev.find((l) => l.variant.id === variant.id);
-      return found
-        ? prev.map((l) => (l.variant.id === variant.id ? { ...l, qty: l.qty + 1 } : l))
-        : [...prev, { variant, qty: 1 }];
+  const [items, setItems] = useState<{ id: string; qty: number }[]>([]);
+  const [isOpen, setOpen] = useState(false);
+
+  const add = useCallback((id: string) => {
+    setItems((prev) => {
+      const found = prev.find((l) => l.id === id);
+      return found ? prev.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...prev, { id, qty: 1 }];
     });
   }, []);
+
+  const setQty = useCallback((id: string, qty: number) => {
+    setItems((prev) => (qty <= 0 ? prev.filter((l) => l.id !== id) : prev.map((l) => (l.id === id ? { ...l, qty } : l))));
+  }, []);
+
   const value = useMemo(() => {
+    const lines = items.flatMap((l) => {
+      const hit = findVariant(l.id);
+      return hit ? [{ ...hit, qty: l.qty }] : [];
+    });
     const count = lines.reduce((n, l) => n + l.qty, 0);
     const total = lines.reduce((n, l) => n + l.qty * l.variant.price, 0);
-    return { lines, count, total, add };
-  }, [lines, add]);
+    return { lines, count, total, add, setQty, isOpen, open: () => setOpen(true), close: () => setOpen(false) };
+  }, [items, add, setQty, isOpen]);
+
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;
 }
 

@@ -1,0 +1,412 @@
+'use client';
+
+import { useMemo } from 'react';
+import { RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
+import type { ModelKind } from '@/lib/catalog';
+
+// Procedural models of the whole line, so no model files are needed. Every model stands with its
+// base at y = 0 and is about 1.6–2 units tall. Labels are drawn on canvases in the site's fonts.
+
+const CLAY = '#b5653a';
+const CLAY_DARK = '#8c4524';
+const KHET = '#1f5a35';
+const CREAM = '#fbf6ec';
+
+/** Revolve a 2D outline (x = radius, y = height) into a solid of revolution. */
+function lathe(points: [number, number][], segments = 72) {
+  return new THREE.LatheGeometry(
+    points.map(([x, y]) => new THREE.Vector2(x, y)),
+    segments,
+  );
+}
+
+const fontVar = (name: string, fallback: string) => {
+  if (typeof document === 'undefined') return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+};
+
+/** A paper label texture that wraps around a cylinder, its front centred at u = 0.5. */
+function useLabel(title: string, sub: string, bg = CREAM, ink = '#2b1a0e', accent = KHET) {
+  return useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, c.width, 18);
+    ctx.fillRect(0, c.height - 18, c.width, 18);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ink;
+    ctx.font = `64px ${fontVar('--font-anton', 'Impact, sans-serif')}`;
+    ctx.fillText('MATKA & MATHANI', 512, 112);
+    ctx.font = `italic 56px ${fontVar('--font-tiro', 'Georgia, serif')}`;
+    ctx.fillStyle = accent;
+    ctx.fillText(title, 512, 178);
+    ctx.font = `600 26px ${fontVar('--font-mukta', 'sans-serif')}`;
+    ctx.fillStyle = ink;
+    ctx.fillText(sub.toUpperCase(), 512, 222);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }, [title, sub, bg, ink, accent]);
+}
+
+function useGlass() {
+  return useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: '#ffffff',
+        roughness: 0.06,
+        transmission: 1,
+        thickness: 0.2,
+        ior: 1.45,
+        transparent: true,
+        opacity: 0.5,
+        side: THREE.DoubleSide,
+      }),
+    [],
+  );
+}
+
+/** Label band: an open cylinder facing the camera with the texture's middle. */
+function Label({ radius, y, height, map }: { radius: number; y: number; height: number; map: THREE.Texture | null }) {
+  return (
+    <mesh position={[0, y, 0]} rotation={[0, Math.PI, 0]}>
+      <cylinderGeometry args={[radius, radius, height, 72, 1, true]} />
+      <meshStandardMaterial map={map ?? undefined} color={map ? '#ffffff' : CREAM} roughness={0.85} side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+function MilkBottle() {
+  const glassM = useGlass();
+  const glass = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.5, 0],
+        [0.56, 0.05],
+        [0.58, 0.2],
+        [0.58, 1.05],
+        [0.5, 1.3],
+        [0.3, 1.5],
+        [0.24, 1.62],
+        [0.24, 1.76],
+        [0.27, 1.79],
+      ]),
+    [],
+  );
+  const milk = useMemo(
+    () =>
+      lathe([
+        [0, 0.04],
+        [0.53, 0.04],
+        [0.55, 0.2],
+        [0.55, 1.03],
+        [0.47, 1.26],
+        [0.28, 1.44],
+        [0, 1.44],
+      ]),
+    [],
+  );
+  const label = useLabel('Doodh', 'A2 cow milk');
+  return (
+    <group>
+      <mesh geometry={milk} castShadow>
+        <meshPhysicalMaterial color="#fbf8f0" roughness={0.4} clearcoat={0.3} sheen={0.5} sheenColor="#ffffff" />
+      </mesh>
+      <mesh geometry={glass} material={glassM} />
+      <mesh position={[0, 1.83, 0]} castShadow>
+        <cylinderGeometry args={[0.28, 0.28, 0.12, 48]} />
+        <meshStandardMaterial color={KHET} metalness={0.5} roughness={0.35} />
+      </mesh>
+      <Label radius={0.585} y={0.6} height={0.5} map={label} />
+    </group>
+  );
+}
+
+function ChaasBottle() {
+  const glassM = useGlass();
+  const glass = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.56, 0],
+        [0.62, 0.06],
+        [0.64, 0.25],
+        [0.64, 0.95],
+        [0.56, 1.12],
+        [0.32, 1.26],
+        [0.3, 1.4],
+        [0.33, 1.43],
+      ]),
+    [],
+  );
+  const drink = useMemo(
+    () =>
+      lathe([
+        [0, 0.04],
+        [0.6, 0.04],
+        [0.61, 0.25],
+        [0.61, 0.92],
+        [0.53, 1.08],
+        [0, 1.08],
+      ]),
+    [],
+  );
+  // Mint and jeera flecks suspended in the chaas.
+  const flecks = useMemo(() => {
+    const pts: [number, number, number][] = [];
+    let seed = 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 46; i++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * 0.5;
+      pts.push([Math.cos(a) * d, 0.15 + r() * 0.85, Math.sin(a) * d]);
+    }
+    return pts;
+  }, []);
+  const label = useLabel('Chaas', 'Masala buttermilk');
+  return (
+    <group>
+      <mesh geometry={drink}>
+        <meshPhysicalMaterial color="#eef1df" roughness={0.3} transmission={0.35} thickness={1} />
+      </mesh>
+      {flecks.map((p, i) => (
+        <mesh key={i} position={p} scale={[0.025, 0.012, 0.025]}>
+          <sphereGeometry args={[1, 6, 4]} />
+          <meshStandardMaterial color={i % 3 ? '#4f8a3a' : '#7a4a22'} roughness={0.8} />
+        </mesh>
+      ))}
+      <mesh geometry={glass} material={glassM} />
+      <mesh position={[0, 1.48, 0]} castShadow>
+        <cylinderGeometry args={[0.34, 0.34, 0.12, 48]} />
+        <meshStandardMaterial color={CREAM} roughness={0.5} />
+      </mesh>
+      <Label radius={0.645} y={0.55} height={0.42} map={label} />
+    </group>
+  );
+}
+
+function Matka() {
+  const pot = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.34, 0],
+        [0.6, 0.16],
+        [0.78, 0.48],
+        [0.77, 0.84],
+        [0.6, 1.08],
+        [0.44, 1.17],
+        [0.47, 1.25],
+        [0.5, 1.3],
+      ]),
+    [],
+  );
+  const cloth = useMemo(
+    () =>
+      lathe([
+        [0, 1.4],
+        [0.3, 1.38],
+        [0.5, 1.32],
+        [0.56, 1.2],
+        [0.6, 1.05],
+      ]),
+    [],
+  );
+  return (
+    <group>
+      <mesh geometry={pot} castShadow receiveShadow>
+        <meshStandardMaterial color={CLAY} roughness={0.88} />
+      </mesh>
+      {/* Painted bands */}
+      {[0.62, 0.7].map((y) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.785, 0.012, 8, 96]} />
+          <meshStandardMaterial color={CREAM} roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh geometry={cloth} castShadow>
+        <meshStandardMaterial color="#f1e9d8" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 1.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.535, 0.018, 8, 64]} />
+        <meshStandardMaterial color="#8a5a34" roughness={0.9} />
+      </mesh>
+      {/* Paper tag on the string */}
+      <mesh position={[0.3, 0.95, 0.52]} rotation={[0.1, -0.5, -0.12]}>
+        <boxGeometry args={[0.26, 0.16, 0.01]} />
+        <meshStandardMaterial color={CREAM} roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+function Butter() {
+  const dish = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.72, 0],
+        [0.84, 0.05],
+        [0.92, 0.26],
+        [0.86, 0.29],
+        [0.76, 0.13],
+        [0, 0.13],
+      ]),
+    [],
+  );
+  return (
+    <group scale={1.25}>
+      <mesh geometry={dish} castShadow receiveShadow>
+        <meshStandardMaterial color={CLAY} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 0.15, 0]} scale={[0.82, 0.035, 0.6]} rotation={[0, 0.4, 0]}>
+        <sphereGeometry args={[1, 32, 12]} />
+        <meshStandardMaterial color="#3f7a33" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.16, 0]} scale={[0.55, 0.38, 0.5]} castShadow>
+        <sphereGeometry args={[1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshPhysicalMaterial color="#f6e7a8" roughness={0.45} clearcoat={0.2} />
+      </mesh>
+      {/* A spoon's swirl on top */}
+      <mesh position={[0.05, 0.5, 0.02]} rotation={[Math.PI / 2.2, 0, 0.3]}>
+        <torusGeometry args={[0.16, 0.025, 8, 32, Math.PI * 1.4]} />
+        <meshPhysicalMaterial color="#f3e19a" roughness={0.45} />
+      </mesh>
+    </group>
+  );
+}
+
+function Paneer() {
+  return (
+    <group>
+      <mesh position={[0, 0.05, 0]} receiveShadow castShadow>
+        <boxGeometry args={[1.7, 0.1, 1.15]} />
+        <meshStandardMaterial color="#9b6b42" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.115, 0]} rotation={[0, 0.06, 0]}>
+        <boxGeometry args={[1.5, 0.02, 1.0]} />
+        <meshStandardMaterial color="#efe7d6" roughness={1} />
+      </mesh>
+      <RoundedBox args={[1.2, 0.5, 0.82]} radius={0.07} smoothness={4} position={[0, 0.38, 0]} castShadow>
+        <meshStandardMaterial color="#f7f3e8" roughness={0.75} />
+      </RoundedBox>
+      {/* Muslin weave marks pressed into the top */}
+      {[-0.3, -0.1, 0.1, 0.3].map((x) => (
+        <mesh key={x} position={[x, 0.632, 0]}>
+          <boxGeometry args={[0.012, 0.004, 0.74]} />
+          <meshStandardMaterial color="#e6dcc6" roughness={1} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function GheeJar() {
+  const glassM = useGlass();
+  const glass = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.7, 0],
+        [0.78, 0.06],
+        [0.82, 0.2],
+        [0.82, 1.38],
+        [0.76, 1.48],
+        [0.64, 1.54],
+        [0.64, 1.66],
+      ]),
+    [],
+  );
+  const ghee = useMemo(
+    () =>
+      lathe([
+        [0, 0.05],
+        [0.75, 0.05],
+        [0.78, 0.2],
+        [0.78, 1.3],
+        [0, 1.3],
+      ]),
+    [],
+  );
+  const label = useLabel('Bilona ghee', 'Cultured · hand-churned');
+  return (
+    <group>
+      <mesh geometry={ghee} castShadow>
+        <meshPhysicalMaterial color="#e3a72f" roughness={0.3} transmission={0.25} thickness={1.2} clearcoat={0.5} />
+      </mesh>
+      <mesh geometry={glass} material={glassM} />
+      <mesh position={[0, 1.74, 0]} castShadow>
+        <cylinderGeometry args={[0.7, 0.7, 0.2, 72]} />
+        <meshStandardMaterial color={KHET} metalness={0.3} roughness={0.4} />
+      </mesh>
+      <Label radius={0.825} y={0.72} height={0.5} map={label} />
+    </group>
+  );
+}
+
+function SteelDolchi() {
+  const body = useMemo(
+    () =>
+      lathe([
+        [0, 0],
+        [0.78, 0],
+        [0.84, 0.08],
+        [0.86, 0.3],
+        [0.86, 1.3],
+        [0.8, 1.42],
+        [0.66, 1.5],
+        [0.66, 1.6],
+        [0, 1.6],
+      ]),
+    [],
+  );
+  const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d9dcdf', metalness: 1, roughness: 0.22 }), []);
+  return (
+    <group>
+      <mesh geometry={body} material={steel} castShadow />
+      {[0.42, 1.16].map((y) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} material={steel}>
+          <torusGeometry args={[0.865, 0.017, 12, 96]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.66, 0]} material={steel} castShadow>
+        <cylinderGeometry args={[0.72, 0.72, 0.12, 72]} />
+      </mesh>
+      <mesh position={[0, 1.77, 0]} material={steel}>
+        <sphereGeometry args={[0.09, 24, 12]} />
+      </mesh>
+      <mesh position={[0, 1.5, 0]}>
+        <torusGeometry args={[0.88, 0.024, 12, 72, Math.PI]} />
+        <meshStandardMaterial color="#b9bdc1" metalness={1} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+export function DairyModel({ kind }: { kind: ModelKind }) {
+  switch (kind) {
+    case 'bottle':
+      return <MilkBottle />;
+    case 'chaas':
+      return <ChaasBottle />;
+    case 'matka':
+      return <Matka />;
+    case 'butter':
+      return <Butter />;
+    case 'paneer':
+      return <Paneer />;
+    case 'jar':
+      return <GheeJar />;
+    case 'dolchi':
+      return <SteelDolchi />;
+  }
+}

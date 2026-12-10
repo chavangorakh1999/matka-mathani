@@ -38,7 +38,12 @@ export function storyLength(lengths: number[]) {
   return lengths.reduce((a, b) => a + b, 0) + EXIT;
 }
 
-export function storyState(u: number, lengths: number[]): StoryState {
+/**
+ * `seams[i]` is how wide (in viewport heights) the hand-over into chapter i is; it defaults to
+ * TRANSITION. Pours get wider seams so the liquid lingers.
+ */
+export function storyState(u: number, lengths: number[], seams: (number | undefined)[] = []): StoryState {
+  const T = (i: number) => seams[i] ?? TRANSITION;
   const starts: number[] = [];
   let acc = 0;
   for (const L of lengths) {
@@ -52,11 +57,13 @@ export function storyState(u: number, lengths: number[]): StoryState {
   let breath = 0;
   const chapters = lengths.map((L, i) => {
     const s = starts[i];
-    const enter = i === 0 ? 1 : smooth(s - TRANSITION / 2, s + TRANSITION / 2, u);
-    const leave = i === last ? exit : smooth(s + L - TRANSITION / 2, s + L + TRANSITION / 2, u);
-    if (i > 0) breath = Math.max(breath, 1 - Math.min(1, Math.abs(u - s) / (TRANSITION / 2)));
-    const textEnter = i === 0 ? 1 : smooth(s, s + TRANSITION / 2, u);
-    const textLeave = i === last ? exit : smooth(s + L - TRANSITION / 2, s + L, u);
+    const tIn = T(i);
+    const tOut = T(i + 1);
+    const enter = i === 0 ? 1 : smooth(s - tIn / 2, s + tIn / 2, u);
+    const leave = i === last ? exit : smooth(s + L - tOut / 2, s + L + tOut / 2, u);
+    if (i > 0) breath = Math.max(breath, 1 - Math.min(1, Math.abs(u - s) / (tIn / 2)));
+    const textEnter = i === 0 ? 1 : smooth(s, s + tIn / 2, u);
+    const textLeave = i === last ? exit : smooth(s + L - tOut / 2, s + L, u);
     return {
       visible: enter * (1 - leave),
       enter,

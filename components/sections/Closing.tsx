@@ -36,7 +36,7 @@ export function Closing() {
           </div>
           <nav aria-label="Footer">
             <a href="#story">Our story</a>
-            <a href="#ghee">Ghee</a>
+            <a href="#shop">Shop</a>
             <a href="#lab">Lab report</a>
             <a href="#faq">FAQ</a>
           </nav>

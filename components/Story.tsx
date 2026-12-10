@@ -38,6 +38,8 @@ export type StoryChapter = {
   outro?: Bridge;
   /** How the WebGL stage carries the previous chapter into this one (default 'fade'). */
   transition?: GLTransition;
+  /** Width of the hand-over into this chapter in viewport heights (default 0.7; pours want more). */
+  seam?: number;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -94,6 +96,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const [reduced, setReduced] = useState(false);
 
   const lengths = chapters.map((c) => c.length);
+  const seams = chapters.map((c) => c.seam);
   const total = storyLength(lengths);
 
   useEffect(() => {
@@ -213,7 +216,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
       const exitColor = cssVar(`--field-${exitField}`);
 
       const render = (progress: number) => {
-        const st = storyState(progress * total, lengths);
+        const st = storyState(progress * total, lengths, seams);
         const stage = stageRef.current;
         if (!stage) return;
 

@@ -7,7 +7,8 @@ import { SmoothScroll } from '@/components/SmoothScroll';
 import { Story, type StoryChapter } from '@/components/Story';
 import { Closing } from '@/components/sections/Closing';
 import { Faq } from '@/components/sections/Faq';
-import { GheeShop } from '@/components/sections/GheeShop';
+import { Shop } from '@/components/sections/Shop';
+import { BasketDrawer } from '@/components/BasketDrawer';
 import { LabReport } from '@/components/sections/LabReport';
 import { Process } from '@/components/sections/Process';
 
@@ -54,6 +55,7 @@ const chapters: StoryChapter[] = [
   },
   {
     transition: 'milk',
+    seam: 1.5,
     field: 'clay',
     // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
     frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
@@ -117,6 +119,7 @@ const chapters: StoryChapter[] = [
   },
   {
     transition: 'gold',
+    seam: 1.5,
     field: 'ghee',
     // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
     frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
@@ -148,12 +151,13 @@ export default function Home() {
           <main id="top">
             <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />
             <Process />
-            <GheeShop />
+            <Shop />
             <LabReport />
             <Faq />
           </main>
           <Closing />
           <ScrollEffects />
+          <BasketDrawer />
         </SmoothScroll>
       </BasketProvider>
     </LoadProgressProvider>
