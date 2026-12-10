@@ -32,6 +32,7 @@ const chapters: StoryChapter[] = [
     length: 3.2,
   },
   {
+    transition: 'fade',
     field: 'milk',
     // No vertical video yet: phones crop the desktop frames around the milker and the calf.
     frames: { desktop: '/frames/ch2-desktop/frame_{n}.webp', count: 161, mobileFocusX: 0.72 },
@@ -52,6 +53,7 @@ const chapters: StoryChapter[] = [
     length: 3.8,
   },
   {
+    transition: 'milk',
     field: 'clay',
     // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
     frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
@@ -72,6 +74,7 @@ const chapters: StoryChapter[] = [
     length: 2.6,
   },
   {
+    transition: 'smoke',
     field: 'night',
     // Gemini video, 1280x720, no people. Phones crop around the matka and the diya.
     frames: { desktop: '/frames/ch4-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.62 },
@@ -92,6 +95,7 @@ const chapters: StoryChapter[] = [
     length: 2.6,
   },
   {
+    transition: 'swirl',
     field: 'butter',
     // Gemini video, 1280x720, hands only. Phones crop around the matka and the churner.
     frames: { desktop: '/frames/ch5-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
@@ -112,6 +116,7 @@ const chapters: StoryChapter[] = [
     length: 2.8,
   },
   {
+    transition: 'gold',
     field: 'ghee',
     // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
     frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },

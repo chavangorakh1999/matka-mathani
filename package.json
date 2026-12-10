@@ -10,6 +10,9 @@
     "tokens": "node scripts/build-tokens.mjs"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/tiro-devanagari-hindi": "^5.3.1",
     "@gsap/react": "^2.1.2",
     "@react-three/drei": "^10.0.0",
     "@react-three/fiber": "^9.1.0",

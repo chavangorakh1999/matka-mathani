@@ -416,3 +416,6 @@ a { color: inherit; }
 .is-pouring .br-drop.d1 { --dx: -38px; } .is-pouring .br-drop.d2 { --dx: 30px; animation-delay: -.2s; }
 .is-pouring .br-drop.d3 { --dx: -16px; animation-delay: -.35s; } .is-pouring .br-drop.d4 { --dx: 46px; animation-delay: -.45s; }
 .is-pouring .br-ripple { animation: br-ripple .7s ease-out infinite; }
+
+/* WebGL stage (lib/story-gl.ts): one canvas draws every chapter, its glow and the transitions */
+.story-gl { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; height: 100%; transform-origin: 50% 50%; }

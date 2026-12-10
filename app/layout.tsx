@@ -1,27 +1,32 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Anton, Mukta, Tiro_Devanagari_Hindi } from 'next/font/google';
+import localFont from 'next/font/local';
 import './tokens.css';
 import './globals.css';
 
-const anton = Anton({
-  subsets: ['latin'],
-  weight: '400',
+// Self-hosted (files from @fontsource, OFL licensed) so the page makes no third-party font requests.
+const anton = localFont({
+  src: [{ path: './fonts/anton-latin-400-normal.woff2', weight: '400', style: 'normal' }],
   variable: '--font-anton',
   display: 'swap',
 });
 
-const mukta = Mukta({
-  subsets: ['latin', 'devanagari'],
-  weight: ['400', '500', '600'],
+const mukta = localFont({
+  src: [
+    { path: './fonts/mukta-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/mukta-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/mukta-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/mukta-devanagari-400-normal.woff2', weight: '400', style: 'normal' },
+  ],
   variable: '--font-mukta',
   display: 'swap',
 });
 
-const tiro = Tiro_Devanagari_Hindi({
-  subsets: ['latin', 'devanagari'],
-  weight: '400',
-  style: 'italic',
+const tiro = localFont({
+  src: [
+    { path: './fonts/tiro-devanagari-hindi-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './fonts/tiro-devanagari-hindi-devanagari-400-italic.woff2', weight: '400', style: 'italic' },
+  ],
   variable: '--font-tiro',
   display: 'swap',
 });

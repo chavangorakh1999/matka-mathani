@@ -10,6 +10,7 @@ import { applyStoryElements, particleWeights, type Callout } from '@/lib/story-e
 import { Particles, type ParticleMode } from '@/lib/particles';
 import { SKETCHES, type SketchKind } from '@/lib/scene-sketches';
 import { BRIDGE_SVG, applyBridge, splitFrame, type Bridge } from '@/lib/bridges';
+import { StoryGL, type GLTransition, type GLView } from '@/lib/story-gl';
 import { useLoadProgress } from './LoadProgress';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -35,6 +36,8 @@ export type StoryChapter = {
   intro?: Bridge;
   /** An animated hand-off played over the chapter's last frame after its video ends. */
   outro?: Bridge;
+  /** How the WebGL stage carries the previous chapter into this one (default 'fade'). */
+  transition?: GLTransition;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -83,6 +86,9 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const particleCanvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particles | null>(null);
   const seqs = useRef<(FrameSequence | null)[]>([]);
+  const glCanvasRef = useRef<HTMLCanvasElement>(null);
+  const glRef = useRef<StoryGL | null>(null);
+  const [gl, setGl] = useState<boolean | null>(null);
   const { report, finish } = useLoadProgress();
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
@@ -93,15 +99,58 @@ export function Story({ id, label, chapters, exitField }: Props) {
   useEffect(() => {
     const mq = window.matchMedia(DESKTOP);
     setDesktop(mq.matches);
-    setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setReduced(isReduced);
+    // The WebGL stage needs every chapter to have frames; otherwise the 2D canvases draw the story.
+    setGl(!isReduced && chapters.every((c) => c.frames) && StoryGL.supported());
     const onChange = () => setDesktop(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Frames: chapter 1 first (it drives the preloader), then the rest one after another.
+  // WebGL stage: one Three.js shader draws every chapter and the transitions between them.
   useEffect(() => {
-    if (desktop === null) return;
+    if (desktop === null || !gl || !glCanvasRef.current) return;
+    const stage = new StoryGL(
+      glCanvasRef.current,
+      chapters.map((c) => {
+        const f = c.frames!;
+        const mobileSet = !desktop && Boolean(f.mobile);
+        return {
+          pattern: mobileSet ? f.mobile! : f.desktop,
+          count: f.count,
+          focusX: desktop || mobileSet ? 0.5 : (f.mobileFocusX ?? 0.5),
+          boxAspect: desktop ? 16 / 9 : 9 / 16,
+          transition: c.transition ?? 'fade',
+        };
+      }),
+      cssVar('--scene-base') || '#1c120b',
+    );
+    glRef.current = stage;
+    let cancelled = false;
+    (async () => {
+      await stage.load(0, (loaded, totalFrames) => report(loaded / totalFrames));
+      if (cancelled) return;
+      finish();
+      stage.startLoop();
+      ScrollTrigger.refresh();
+      for (let i = 1; i < chapters.length && !cancelled; i++) await stage.load(i);
+    })();
+    const onResize = () => stage.resize();
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', onResize);
+      stage.destroy();
+      glRef.current = null;
+    };
+    // chapters is static page data
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desktop, gl, report, finish]);
+
+  // 2D fallback: chapter 1 first (it drives the preloader), then the rest one after another.
+  useEffect(() => {
+    if (desktop === null || gl !== false) return;
     let cancelled = false;
     const list = chapters.map((c, i) => {
       const canvas = canvasRefs.current[i];
@@ -139,7 +188,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
     };
     // chapters is static page data
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desktop, reduced, report, finish]);
+  }, [desktop, reduced, gl, report, finish]);
 
   // Particles: one loop for the whole stage; chapters only change the mix.
   useEffect(() => {
@@ -171,6 +220,29 @@ export function Story({ id, label, chapters, exitField }: Props) {
         stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
         // The header draws its story progress line from this.
         document.documentElement.style.setProperty('--story-progress', String(progress));
+
+        // WebGL: which chapter is on screen, and during a seam which one is arriving.
+        if (glRef.current) {
+          const shown = st.chapters
+            .map((c, i) => ({ i, v: i === 0 ? 1 - c.leave : c.visible }))
+            .filter((x) => x.v > 0.001);
+          const a = shown[0]?.i ?? 0;
+          const b = shown[1]?.i ?? a;
+          const fr = (i: number) => {
+            const ch = chapters[i];
+            return splitFrame(st.chapters[i].frame, ch.intro, ch.outro).frame * ((ch.frames?.count ?? 1) - 1);
+          };
+          const view: GLView = {
+            a,
+            b,
+            mix: b !== a ? st.chapters[b].enter : 0,
+            frameA: fr(a),
+            frameB: fr(b),
+            driftA: st.chapters[a].drift,
+            driftB: st.chapters[b].drift,
+          };
+          glRef.current.set(view);
+        }
 
         st.chapters.forEach((c, i) => {
           // Frames crossfade between chapters; each chapter slowly pushes in.
@@ -211,8 +283,8 @@ export function Story({ id, label, chapters, exitField }: Props) {
             rail: railRef.current,
             railFill: railFillRef.current,
             railSteps: railStepRefs.current,
-            scene: sceneRef.current,
-            ambient: ambientRef.current,
+            scene: glRef.current ? glCanvasRef.current : sceneRef.current,
+            ambient: glRef.current ? null : ambientRef.current,
             scrim: scrimRef.current,
           },
           chapters.map((c) => c.callouts),
@@ -229,7 +301,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
       });
       render(trigger.progress);
     },
-    { scope: sectionRef, dependencies: [reduced, total] },
+    { scope: sectionRef, dependencies: [reduced, total, gl] },
   );
 
   // Reduced motion: each chapter as its own still screen with its text.
@@ -260,6 +332,10 @@ export function Story({ id, label, chapters, exitField }: Props) {
   return (
     <section ref={sectionRef} id={id} className="story" style={{ height: `${(total + 1) * 100}vh` }} aria-label={label}>
       <div ref={stageRef} className="story-stage">
+        {gl && <canvas ref={glCanvasRef} className="story-gl" aria-hidden="true" />}
+
+        {gl === false && (
+        <>
         <div ref={ambientRef} className="story-ambient" aria-hidden="true">
           {chapters.map((c, i) => (
             <canvas
@@ -284,6 +360,8 @@ export function Story({ id, label, chapters, exitField }: Props) {
             />
           ))}
         </div>
+        </>
+        )}
 
         <div ref={scrimRef} className="story-scrim" />
 

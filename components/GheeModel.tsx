@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Container } from '@/lib/products';
 
@@ -161,7 +161,13 @@ export default function GheeModel({ container, sizeMl }: { container: Container;
       <directionalLight position={[-3, 5, 4]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
       <Product container={container} sizeMl={sizeMl} />
       <ContactShadows position={[0, -1.25, 0]} opacity={0.35} scale={6} blur={2.4} far={2.5} />
-      <Environment preset="sunset" />
+      {/* Studio light built in the scene: no HDR download, warm key from the left like the story's window light */}
+      <Environment resolution={256}>
+        <Lightformer form="rect" intensity={3} color="#ffd9a8" position={[-4, 2, 2]} scale={[3, 5, 1]} />
+        <Lightformer form="rect" intensity={1.2} color="#fff4e6" position={[4, 1, 3]} scale={[2, 4, 1]} />
+        <Lightformer form="ring" intensity={2} color="#ffe2b8" position={[0, 5, -2]} scale={3} />
+        <Lightformer form="rect" intensity={0.6} color="#b8d4a8" position={[0, -2, 4]} scale={[6, 1, 1]} />
+      </Environment>
       <OrbitControls enablePan={false} enableZoom={false} autoRotate autoRotateSpeed={1.2} minPolarAngle={1.1} maxPolarAngle={1.75} />
     </Canvas>
   );

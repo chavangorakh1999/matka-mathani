@@ -13,7 +13,8 @@ Read these before building:
 
 - Next.js (App Router, TypeScript), Tailwind mapped to the design tokens (or CSS variables from `tokens.json`).
 - GSAP + ScrollTrigger for scroll scenes, Lenis for smooth scroll.
-- Chapter animation = WebP frame sequences drawn on a `<canvas>`, frame index driven by scroll progress.
+- Chapter animation = WebP frame sequences, frame index driven by scroll progress, drawn by a Three.js / WebGL shader stage (`lib/story-gl.ts`); 2D canvases are the fallback without WebGL.
+- Fonts are self-hosted from `@fontsource` files in `app/fonts/` via `next/font/local` (no Google Fonts request).
 - Backend later: NestJS or Express + PostgreSQL, Razorpay, for catalogue, basket discount, subscriptions, QR batch pages, orders.
 
 ## Assets that exist now
@@ -40,6 +41,8 @@ Read these before building:
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
 ## Chapter layout
+
+"The picture is drawn on the GPU (`lib/story-gl.ts`): one full-screen Three.js shader draws the chapter frame (blending the next frame by the fractional index), its feathered box and the blurred ambient glow, a pointer-follow depth drift, a warm light leak, vignette and grain. Chapter seams are shader transitions set per chapter with `transition`: `fade`, `milk` (milk floods down from the top and drains into the next chapter), `smoke`, `swirl` (the churn), `gold` (ghee). Frames upload to four reusable textures on demand, and a chapter on screen before its turn in the load queue loads at once. Without WebGL, or with reduced motion, the 2D canvas path draws the story.
 
 The story follows "Composition of the story" in `design-system/README.md`: one continuous, borderless pinned stage (`components/Story.tsx`). Each chapter's frames fill the screen height with feathered edges melting into a blurred ambient copy of the same frame; scrims keep the cream text legible; an Anton title with a Tiro italic accent sits top-left, a note bottom-left and one big number bottom-right; a giant ghost word blends into the picture. Between chapters frames crossfade and text hands off; each chapter pushes in slowly; the story fades into the next section's field colour at the end. On top of the frames ride DOM elements (`lib/story-elements.ts`, shared with the prototype): title lines rise out of masks and leave upward (`--te`/`--tl`), callouts draw a line to a point in the frame (`callouts`, desktop only), particles per chapter (`lib/particles.ts`: dust, steam, stars, flecks, embers), a chapter rail on the right that fills as the story moves on, animated line-art sketches for chapters still waiting for video (`lib/scene-sketches.ts`, driven by `--p`), bridges (`lib/bridges.ts`, a chapter's `intro`/`outro`: vector hand-offs drawn over a held frame; currently switched off because the drawn pours looked cheap next to the video, waiting for pour clips made in Veo, prompts in `docs/image-prompts.md`), and the exit where the picture shrinks into a card while section 01 rises over the last 70vh. The sections after the story enter via `components/ScrollEffects.tsx` (GSAP `ScrollTrigger.batch` toggling `is-in` on elements tagged by `lib/reveals.ts`, plus scrubbed parallax). After editing any of those lib files run `node scripts/build-prototype.cjs`. Add a chapter by adding an entry to the `chapters` array in `app/page.tsx`. A chapter without `frames` shows a placeholder scene in its field colour labelled with `pending`; add `frames` once its video is extracted.
 
@@ -68,13 +71,13 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 - `lib/frame-sequence.ts`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling.
 - `prototype/`: a dependency-free copy of the page that loads the app's own `tokens.css` and `globals.css` and a generated JS copy of `lib/story-timeline.ts`, for checking layouts without installing anything (`python3 -m http.server 8765` from the repo root, open /prototype/).
 
-The Next.js code was written in a workspace without npm access, so it has not been installed or built yet. On first `npm install && npm run dev`, fix any type or runtime errors before building further.
+The app installs, type-checks and builds (`npm install && npm run build && npm start`) and was checked in headless Chromium with software WebGL. The `prototype/` copy predates the WebGL stage and still draws with 2D canvases.
 
 ## Status
 
-- Done: story, design system, chapter 1 video and frames (desktop + mobile), Next.js + GSAP + Lenis app with the preloader and chapter 1 (not yet built or run).
+- Done: story, design system, all six chapter videos (desktop), Next.js + GSAP + Lenis app built and running, WebGL story stage with shader transitions.
 - Chapters 2 and 3 are in with desktop frames. Open question: both videos show the woman's face (chapter 3 in profile), which the "hands, arms or backs only" rule excludes; keep or regenerate is the owner's call.
 - Content brief: Rosier Foods' A2 bilona ghee page (rosierfoods.com/collections/ghee) was the reference for the product range, the lab-testing story and the FAQ topics. Our copy, prices and brand are our own; don't copy their text, images or logo.
 - The Process cards use frames from chapters 3, 5 and 6 (the boil, the churn, the kadhai); dedicated stills would be sharper.
 - Pour clips (milk into the handi, ghee into the jar) to be made in Veo and joined into chapters 3 and 6 like the calf clip in chapter 2.
-- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; vertical videos for chapters 2 to 6 and 1080p versions; a basket drawer and checkout.
+- Next: check the 3D ghee configurator on a real GPU; a vertical chapter 2 video; vertical videos for chapters 2 to 6 and 1080p versions; a basket drawer and checkout.
