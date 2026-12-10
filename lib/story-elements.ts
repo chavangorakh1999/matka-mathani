@@ -14,6 +14,8 @@ export type Callout = {
   label: string;
   /** Frame progress (0..1) at which it draws in. */
   at: number;
+  /** Frame progress at which it retracts again (for a detail that leaves the shot). */
+  until?: number;
   /** Which side of the point the label sits on. */
   side?: 'left' | 'right';
 };
@@ -66,7 +68,8 @@ export function applyStoryElements(st: StoryState, refs: StoryElementRefs, callo
       list.forEach((co, k) => {
         const el = els[k] as HTMLElement | undefined;
         if (!el) return;
-        const draw = clamp((c.frame - co.at) / 0.14) * (1 - clamp(c.textLeave * 1.6));
+        let draw = clamp((c.frame - co.at) / 0.14) * (1 - clamp(c.textLeave * 1.6));
+        if (co.until !== undefined) draw *= 1 - clamp((c.frame - co.until) / 0.06);
         el.style.setProperty('--draw', draw.toFixed(4));
       });
     }

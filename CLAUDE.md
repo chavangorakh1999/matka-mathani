@@ -25,14 +25,17 @@ Read these before building:
 | `public/frames/ch1-desktop/frame_001..120.webp` | Desktop scroll frames, 12 fps extraction. |
 | `public/frames/ch1-mobile/frame_001..120.webp` | Mobile scroll frames. |
 | `assets/video/ch2-desktop.mp4` | Chapter 2, 1280x720, 10 s. Inside the shed at sunrise: a woman milks the cow into a brass bucket while the calf stands beside her. |
-| `public/frames/ch2-desktop/frame_001..120.webp` | Chapter 2 desktop frames. No vertical video yet: phones crop these at `mobileFocusX: 0.8` (the milker and the calf). |
+| `assets/video/ch2-calf-desktop.mp4` | 4 s (Gemini): outside the shed at sunrise, the calf drinks from Gauri first. |
+| `assets/video/ch2-combined-desktop.mp4` | The calf clip then the milking video, joined with a 0.6 s crossfade (13.4 s). Chapter 2's frames come from this. |
+| `public/frames/ch2-desktop/frame_001..161.webp` | Chapter 2 desktop frames (calf first, then the bucket). No vertical video yet: phones crop at `mobileFocusX: 0.72`. |
 | `assets/video/ch3-desktop.mp4` | Chapter 3, 1280x720, 10 s (Gemini). Milk in a clay handi on a wood-fired chulha, steam rising; a woman enters from the right and stirs. Carries the Gemini sparkle mark bottom right. |
 | `public/frames/ch3-desktop/frame_001..120.webp` | Chapter 3 desktop frames; phones crop at `mobileFocusX: 0.52` (the pot). |
 | `assets/video/ch4-desktop.mp4` | Chapter 4, 1280x720, 10 s (Gemini). The matka under muslin by a diya at night; the window turns from moonlight to dawn. No people. |
 | `public/frames/ch4-desktop/frame_001..120.webp` | Chapter 4 desktop frames; phones crop at `mobileFocusX: 0.62` (matka and diya). |
 | `assets/video/ch5-desktop.mp4` | Chapter 5, 1280x720, 10 s (Gemini). Hands with bangles pull the rope; the mathani spins in the matka and makkhan gathers. Hands only. |
 | `public/frames/ch5-desktop/frame_001..120.webp` | Chapter 5 desktop frames; phones crop at `mobileFocusX: 0.55`. |
-| `assets/ch6-desktop-still.png`, `public/frames/ch6-desktop/frame_001.webp` | Chapter 6 as a single still (Gemini, 1600x900): makkhan melting into ghee in an iron kadhai on the chulha, an empty glass jar and steel dolchi waiting. `count: 1` until a video exists. |
+| `assets/video/ch6-desktop.mp4` | Chapter 6, 1280x720, 10 s (Gemini). Makkhan melting into golden ghee in an iron kadhai on the chulha; the camera pushes in from the glass jar and dolchi to the kadhai. No people. |
+| `public/frames/ch6-desktop/frame_001..120.webp` | Chapter 6 desktop frames; phones crop at `mobileFocusX: 0.6`. |
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
@@ -53,7 +56,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 
 - `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; chapter 6 is a single still for now), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
+- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; all with video frames), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
 - `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links and a live basket count.
 - `components/Basket.tsx`: front-end basket context (count, total, add); checkout comes with the backend.
 - `lib/products.ts`: ghee variants (glass jar 250 ml / 500 ml / 1 L, steel dolchi 1 / 2 / 5 L) with placeholder prices.
@@ -72,5 +75,5 @@ The Next.js code was written in a workspace without npm access, so it has not be
 - Done: story, design system, chapter 1 video and frames (desktop + mobile), Next.js + GSAP + Lenis app with the preloader and chapter 1 (not yet built or run).
 - Chapters 2 and 3 are in with desktop frames. Open question: both videos show the woman's face (chapter 3 in profile), which the "hands, arms or backs only" rule excludes; keep or regenerate is the owner's call.
 - Content brief: Rosier Foods' A2 bilona ghee page (rosierfoods.com/collections/ghee) was the reference for the product range, the lab-testing story and the FAQ topics. Our copy, prices and brand are our own; don't copy their text, images or logo.
-- The Process cards reuse chapter frames as placeholders; replace them with dedicated stills (matka of curd, the churn, ghee in the kadhai).
-- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; videos for chapters 3 to 6 (prompts in `docs/image-prompts.md`); a basket drawer and checkout.
+- The Process cards use frames from chapters 3, 5 and 6 (the boil, the churn, the kadhai); dedicated stills would be sharper.
+- Next: install, run and fix (three / R3F / drei were added to package.json untested); a vertical chapter 2 video; vertical videos for chapters 2 to 6 and 1080p versions; a basket drawer and checkout.

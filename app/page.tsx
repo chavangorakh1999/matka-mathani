@@ -34,7 +34,7 @@ const chapters: StoryChapter[] = [
   {
     field: 'milk',
     // No vertical video yet: phones crop the desktop frames around the milker and the calf.
-    frames: { desktop: '/frames/ch2-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.8 },
+    frames: { desktop: '/frames/ch2-desktop/frame_{n}.webp', count: 161, mobileFocusX: 0.72 },
     ghostWord: 'Doodh',
     eyebrow: 'Chapter 02 · The milking',
     titleLines: ['Pehle bachhde'],
@@ -45,11 +45,11 @@ const chapters: StoryChapter[] = [
     },
     stat: { countTo: 8, unit: 'L', caption: 'fresh milk this morning' },
     callouts: [
-      { x: 0.55, y: 0.82, label: 'Pital ki baalti', at: 0.3 },
-      { x: 0.78, y: 0.64, label: 'Pehle iska hissa', at: 0.55 },
+      { x: 0.55, y: 0.82, label: 'Pital ki baalti', at: 0.42 },
+      { x: 0.66, y: 0.66, label: 'Pehle iska hissa', at: 0.04, until: 0.22 },
     ],
     particles: 'dust',
-    length: 3.2,
+    length: 3.8,
   },
   {
     field: 'clay',
@@ -113,12 +113,11 @@ const chapters: StoryChapter[] = [
   },
   {
     field: 'ghee',
-    // A single Gemini still for now (the push-in and embers give it motion). Swap in a 120-frame
-    // sequence once the video exists.
-    frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 1, mobileFocusX: 0.56 },
+    // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
+    frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
     callouts: [
-      { x: 0.57, y: 0.52, label: 'Makkhan, ghee banta hua', at: 0.15 },
-      { x: 0.15, y: 0.6, label: 'Kaanch ka jaar, intezaar mein', at: 0.5 },
+      { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.15 },
+      { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.45 },
     ],
     particles: 'embers',
     ghostWord: 'Ghee',

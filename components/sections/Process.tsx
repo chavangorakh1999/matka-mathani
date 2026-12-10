@@ -8,12 +8,12 @@ const steps = [
   {
     title: 'Churned by hand',
     text: 'At dawn the curd is churned with a wooden mathani until the butter rises and the buttermilk separates.',
-    image: '/frames/ch1-desktop/frame_100.webp',
+    image: '/frames/ch5-desktop/frame_060.webp',
   },
   {
     title: 'Warmed till gold',
     text: 'The butter is heated over a low flame for hours, until it turns clear gold and smells nutty.',
-    image: '/frames/ch2-desktop/frame_110.webp',
+    image: '/frames/ch6-desktop/frame_100.webp',
   },
 ];
 
