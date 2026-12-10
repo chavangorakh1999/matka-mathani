@@ -93,8 +93,12 @@ const chapters: StoryChapter[] = [
   },
   {
     field: 'butter',
-    pending: 'a wooden mathani turned with a rope in the matka, makkhan rising to the top',
-    sketch: 'churn',
+    // Gemini video, 1280x720, hands only. Phones crop around the matka and the churner.
+    frames: { desktop: '/frames/ch5-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
+    callouts: [
+      { x: 0.55, y: 0.24, label: 'Lakdi ki mathani', at: 0.12 },
+      { x: 0.6, y: 0.6, label: 'Upar aata makkhan', at: 0.45 },
+    ],
     particles: 'flecks',
     ghostWord: 'Bilona',
     eyebrow: 'Chapter 05 · The bilona',

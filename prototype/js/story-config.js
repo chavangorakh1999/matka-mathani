@@ -38,7 +38,8 @@ export const chapters = [
   },
   {
     field: 'butter', ghost: 'Bilona', eyebrow: 'Chapter 05 · The bilona', titleLines: ['Haath se,'], accent: 'dhyaan se.',
-    pending: 'a wooden mathani turned with a rope in the matka, makkhan rising to the top', sketch: 'churn', particles: 'flecks',
+    frames: { desktop: '../public/frames/ch5-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
+    callouts: [{ x: 0.55, y: 0.24, label: 'Lakdi ki mathani', at: 0.12 }, { x: 0.6, y: 0.6, label: 'Upar aata makkhan', at: 0.45 }], particles: 'flecks',
     note: { label: '05:30 AM · The churn', text: 'The curd is churned with a wooden mathani, back and forth on a rope, until white makkhan floats up and chaas is left below.' },
     stat: { countTo: 400, unit: 'turns', caption: 'of the mathani, by hand' },
     length: 2.8,
