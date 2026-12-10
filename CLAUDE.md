@@ -28,6 +28,8 @@ Read these before building:
 | `public/frames/ch2-desktop/frame_001..120.webp` | Chapter 2 desktop frames. No vertical video yet: phones crop these at `mobileFocusX: 0.8` (the milker and the calf). |
 | `assets/video/ch3-desktop.mp4` | Chapter 3, 1280x720, 10 s (Gemini). Milk in a clay handi on a wood-fired chulha, steam rising; a woman enters from the right and stirs. Carries the Gemini sparkle mark bottom right. |
 | `public/frames/ch3-desktop/frame_001..120.webp` | Chapter 3 desktop frames; phones crop at `mobileFocusX: 0.52` (the pot). |
+| `assets/video/ch4-desktop.mp4` | Chapter 4, 1280x720, 10 s (Gemini). The matka under muslin by a diya at night; the window turns from moonlight to dawn. No people. |
+| `public/frames/ch4-desktop/frame_001..120.webp` | Chapter 4 desktop frames; phones crop at `mobileFocusX: 0.62` (matka and diya). |
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 
@@ -48,7 +50,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 
 - `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
-- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; 3 to 6 show a placeholder scene until their videos exist), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
+- `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; 5 and 6 show a placeholder scene until their videos exist), then sections 01 Process, 02 Ghee shop, 03 Lab report, 04 FAQ, the closing band and footer.
 - `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links and a live basket count.
 - `components/Basket.tsx`: front-end basket context (count, total, add); checkout comes with the backend.
 - `lib/products.ts`: ghee variants (glass jar 250 ml / 500 ml / 1 L, steel dolchi 1 / 2 / 5 L) with placeholder prices.

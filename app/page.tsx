@@ -73,9 +73,13 @@ const chapters: StoryChapter[] = [
   },
   {
     field: 'night',
-    pending: 'warm milk in a matka, a spoon of old curd, a cloth tied over it, the night passing',
-    sketch: 'curd',
-    particles: 'stars',
+    // Gemini video, 1280x720, no people. Phones crop around the matka and the diya.
+    frames: { desktop: '/frames/ch4-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.62 },
+    callouts: [
+      { x: 0.56, y: 0.47, label: 'Malmal ka kapda', at: 0.15 },
+      { x: 0.83, y: 0.66, label: 'Diya, subah tak', at: 0.4, side: 'left' },
+    ],
+    particles: 'dust',
     ghostWord: 'Dahi',
     eyebrow: 'Chapter 04 · Setting the curd',
     titleLines: ['Ek raat'],
