@@ -120,6 +120,22 @@ Line-up: "The glass jar of golden ghee, the steel dolchi and a small earthen mat
 
 Process cards (1:1 stills from the chapter scenes): the matka with muslin tied over it; the mathani standing in the matka with the rope; the iron kadhai of golden ghee.
 
+## Pour clips (hand-offs inside chapters 3 and 6)
+
+These replace the drawn pours. Each is a short Veo clip joined onto its chapter's video with a crossfade, like the calf clip in chapter 2.
+
+Milk into the handi (goes before chapter 3). Upload `ch3` first frame as the END frame (and as the start frame if only one image is allowed):
+
+```
+Same stylised 3D animated-film kitchen. Two hands with glass bangles lift the shiny brass bucket from the floor on the left and tip it over the clay handi on the chulha. A thick, glossy stream of fresh white milk pours into the pot, splashing and swirling, a few droplets jumping up and catching the warm window light, creamy foam rising at the rim. The hands set the bucket down and leave the frame; steam starts to rise from the milk as the fire glows. Close, slightly low camera that slowly pulls back to the wide shot. Slow motion on the splash. No faces. About 6 seconds.
+```
+
+Ghee into the jar (goes after chapter 6). Upload the last frame of chapter 6 as the START frame:
+
+```
+Continue this shot: a brass ladle dips into the golden ghee and lifts out, then the camera follows it to an empty glass jar on a wooden plank beside the chulha. The ladle tips and a thick, glossy stream of clear golden ghee pours into the jar in slow motion, swirling and catching the light, small golden droplets splashing, the jar filling up to the neck. A hand with glass bangles screws a leaf-green lid onto the jar. End on the full jar glowing in warm light, centred, the kadhai softly blurred behind. No faces, no text. About 8 seconds.
+```
+
 ## Words to avoid
 
 "udder", "teats", "nursing", "drinking from its mother", "hands milking", "milk stream", "white liquid falling", "nuzzling" near the body.

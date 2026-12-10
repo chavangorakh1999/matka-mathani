@@ -21,12 +21,11 @@ export const chapters = [
   {
     field: 'clay', ghost: 'Ubaal', eyebrow: 'Chapter 03 · The slow boil', titleLines: ['Dheemi aanch,'], accent: 'poora swaad.',
     frames: { desktop: '../public/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
-    intro: { kind: 'pour-milk', share: 0.42 },
-    callouts: [{ x: 0.52, y: 0.52, label: 'Taaza doodh, seedha handi mein', at: 0.1, until: 0.27 }, { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.5 }, { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.62 }],
+    callouts: [{ x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.15 }, { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.35 }],
     particles: 'embers',
     note: { label: '07:30 AM · The chulha', text: 'The milk goes into a clay handi over a low wood fire and stays there for hours. A thick layer of malai gathers on top.' },
     stat: { value: '4', unit: 'hrs', caption: 'on a low flame' },
-    length: 4.4,
+    length: 2.6,
   },
   {
     field: 'night', ghost: 'Dahi', eyebrow: 'Chapter 04 · Setting the curd', titleLines: ['Ek raat'], accent: 'ka intezaar.',
@@ -48,11 +47,10 @@ export const chapters = [
   {
     field: 'ghee', ghost: 'Ghee', eyebrow: 'Chapter 06 · Golden ghee', titleLines: ['Sabr'], accent: 'ka sona.',
     frames: { desktop: '../public/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
-    outro: { kind: 'pour-ghee', share: 0.45 },
-    callouts: [{ x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.1, until: 0.5 }, { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.25, until: 0.5 }, { x: 0.53, y: 0.6, label: 'Seedha jaar mein', at: 0.72 }], particles: 'embers',
+    callouts: [{ x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.15 }, { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.45 }], particles: 'embers',
     note: { label: '08:00 AM · The kadhai', text: 'The makkhan is heated slowly in an iron kadhai until the water cooks off and it turns clear and golden, smelling of home.' },
     stat: { value: '25–30', unit: 'L', caption: 'of milk for one litre of ghee' },
-    length: 4.2,
+    length: 3,
   },
 ];
 export const exitField = 'clay';

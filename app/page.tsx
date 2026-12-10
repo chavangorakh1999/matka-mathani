@@ -55,7 +55,6 @@ const chapters: StoryChapter[] = [
     field: 'clay',
     // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
     frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
-    intro: { kind: 'pour-milk', share: 0.42 },
     ghostWord: 'Ubaal',
     eyebrow: 'Chapter 03 · The slow boil',
     titleLines: ['Dheemi aanch,'],
@@ -66,11 +65,11 @@ const chapters: StoryChapter[] = [
     },
     stat: { value: '4', unit: 'hrs', caption: 'on a low flame' },
     callouts: [
-      { x: 0.52, y: 0.52, label: 'Taaza doodh, seedha handi mein', at: 0.1, until: 0.27 }, { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.5 },
-      { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.62 },
+      { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.15 },
+      { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.35 },
     ],
     particles: 'embers',
-    length: 4.4,
+    length: 2.6,
   },
   {
     field: 'night',
@@ -116,10 +115,9 @@ const chapters: StoryChapter[] = [
     field: 'ghee',
     // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
     frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
-    outro: { kind: 'pour-ghee', share: 0.45 },
     callouts: [
-      { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.1, until: 0.5 },
-      { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.25, until: 0.5 }, { x: 0.53, y: 0.6, label: 'Seedha jaar mein', at: 0.72 },
+      { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.15 },
+      { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.45 },
     ],
     particles: 'embers',
     ghostWord: 'Ghee',
@@ -131,7 +129,7 @@ const chapters: StoryChapter[] = [
       text: 'The makkhan is heated slowly in an iron kadhai until the water cooks off and it turns clear and golden, smelling of home.',
     },
     stat: { value: '25–30', unit: 'L', caption: 'of milk for one litre of ghee' },
-    length: 4.2,
+    length: 3,
   },
 ];
 
