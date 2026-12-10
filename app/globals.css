@@ -510,3 +510,8 @@ a { color: inherit; }
 .drawer-checkout:disabled { opacity: .45; cursor: not-allowed; }
 .drawer-note { margin: var(--space-3) 0 0; font: 400 12px/1.5 var(--font-sans); color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) { .drawer-panel, .drawer-scrim, .shelf-card { transition: none; animation: none; } }
+/* Short screens: keep the product list clear of the heading */
+@media (max-height: 720px) and (min-width: 901px) {
+  .shelf-head .section-num, .shelf-head .section-lede { display: none; }
+  .shelf-card { max-height: calc(100vh - 150px); overflow: auto; translate: 0 -46%; }
+}
