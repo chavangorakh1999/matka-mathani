@@ -58,3 +58,50 @@ A rustic three-shelf wooden kitchen rack, dark sheesham wood with visible grain,
 - GLB with PBR textures, 1024–2048 px, about 20k–60k triangles per product (the rack can be lighter).
 - Any scale and orientation: the site centres each model, stands it on its base and scales it to the shelf.
 - Save as `public/models/<name>.glb` with the names above, or send the files and they will be placed.
+
+## Animation assets
+
+Generated models come out as one static mesh, so anything that moves on its own is asked for as a separate file (the lid apart from the pot, the churner apart from the matka). The site animates them with transforms, physics-like easing and the splash system; no rigging is needed.
+
+**brass-bucket.glb**: pours milk into the handi between chapters 2 and 3 (tilt, pour stream and splash in WebGL).
+```
+A traditional Indian brass milk bucket (balti) with a rounded body, a rolled rim and a curved brass handle, warm polished brass with soft reflections, empty. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no logo, no shadow.
+```
+
+**clay-handi.glb** and **clay-handi-lid.glb**: the boiling pot; the lid drops on, rattles with the boil and lifts off in a puff of steam.
+```
+A round terracotta cooking pot (handi) with a wide belly and a short flared rim, unglazed clay with a slightly sooty base, empty, no lid. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no logo, no shadow.
+```
+```
+A shallow domed terracotta lid for a clay pot with a small round knob on top, unglazed clay. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no logo, no shadow.
+```
+
+**mathani.glb**: the wooden churner; spins back and forth as a scroll indicator through the Process section and churns in the preloader.
+```
+A traditional Indian wooden butter churner (mathani): a long smooth wooden rod with a carved star-shaped churning head with four blades at the bottom and a rounded knob at the top, light wood with visible grain. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, side view slightly from above, whole object visible, no text, no logo, no shadow.
+```
+
+**brass-ladle.glb**: dips into the ghee and pours it into the jar at the end of the story, then hands over to the shelf.
+```
+A long brass ladle with a deep round bowl and a slim curved handle, warm polished brass, empty. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no logo, no shadow.
+```
+
+**milk-crown-splash.glb**: a sculpted milk splash crown; bursts up and settles wherever a product lands or a pour hits (scaled in, then shrunk and faded, alongside the droplets).
+```
+A frozen splash of white milk: a crown of liquid rising from a shallow pool with droplets on the tips, smooth glossy liquid, isolated. Stylised realistic 3D render, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no shadow.
+```
+
+**ghee-pour-stream.glb**: a thick golden stream with a twist, stretched along the pour from ladle to jar.
+```
+A thick glossy stream of golden liquid ghee falling straight down with a gentle twist and a small coil where it lands, smooth translucent golden liquid, isolated. Stylised realistic 3D render, gentle studio light, plain light grey background, centred, side view, whole object visible, no text, no shadow.
+```
+
+**wicker-basket.glb**: the basket in the header; when something is added, a small copy of the product arcs into it with a splash and the basket bounces.
+```
+A small round woven wicker shopping basket with a curved handle, natural cane colour, empty. Stylised realistic 3D product render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view from slightly above, whole object visible, no text, no logo, no shadow.
+```
+
+**gauri.glb**: the cow mascot for the closing band and the empty basket; turns her head to follow the pointer (whole-model turns, ear and tail wiggles need separate parts or a rig).
+```
+A friendly stylised brown and white Indian cow with curved horns and a small brass bell on a red cord around her neck, standing, calm expression, rounded soft shapes like an animated film character. Stylised 3D character render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view, whole body visible, no text, no shadow.
+```
