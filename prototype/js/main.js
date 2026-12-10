@@ -138,6 +138,26 @@ seqs[0].load((l, t) => setPreload(l / t)).then(() => {
   seqs.slice(1).forEach((s) => s?.load().then(render));
 });
 addEventListener('scroll', onScroll, { passive: true });
+
+/* Smooth wheel scrolling, standing in for Lenis (the app uses Lenis on the GSAP ticker) */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let target = scrollY;
+  let current = scrollY;
+  let raf = 0;
+  const step = () => {
+    current += (target - current) * 0.09;
+    if (Math.abs(target - current) < 0.5) current = target;
+    window.scrollTo(0, current);
+    raf = current !== target ? requestAnimationFrame(step) : 0;
+  };
+  addEventListener('wheel', (e) => {
+    if (e.ctrlKey || document.body.classList.contains('is-loading')) return;
+    e.preventDefault();
+    const max = document.documentElement.scrollHeight - innerHeight;
+    target = Math.max(0, Math.min(max, (raf ? target : scrollY) + e.deltaY * (e.deltaMode === 1 ? 40 : 1)));
+    if (!raf) { current = scrollY; raf = requestAnimationFrame(step); }
+  }, { passive: false });
+}
 particles.start();
 addEventListener('resize', () => particles.resize());
 

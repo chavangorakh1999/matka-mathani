@@ -89,21 +89,37 @@ export class FrameSequence {
     this.resize();
   }
 
-  /** Draws the frame nearest to `index`, falling back to the closest one that has loaded. */
+  /**
+   * Draws the picture at a fractional `index`: the frame below it, with the next frame blended on
+   * top by the fraction, so slow scrolling glides between frames instead of stepping. Falls back to
+   * the closest loaded frame while the sequence is still loading.
+   */
   draw(index: number, force = false) {
-    const i = Math.max(0, Math.min(this.count - 1, Math.round(index)));
-    if (i === this.current && !force) return;
+    const x = Math.max(0, Math.min(this.count - 1, index));
+    const key = Math.round(x * 16) / 16;
+    if (key === this.current && !force) return;
+    const i = Math.floor(x);
+    const f = x - i;
     let img = this.images[i];
     for (let d = 1; !img && d < this.count; d++) img = this.images[i - d] ?? this.images[i + d];
     if (!img || !this.ctx) return;
-    this.current = i;
+    this.current = key;
+    this.paint(img, 1);
+    const next = f > 0.03 ? this.images[i + 1] : undefined;
+    if (next) this.paint(next, f);
+    if (this.ambientCtx) this.ambientCtx.drawImage(f > 0.5 && next ? next : img, 0, 0, 64, 36);
+  }
+
+  private paint(img: HTMLImageElement, alpha: number) {
+    if (!this.ctx) return;
     const { width: cw, height: ch } = this.canvas;
     const scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
     const w = img.naturalWidth * scale;
     const h = img.naturalHeight * scale;
     const focusX = this.options.focusX ?? 0.5;
+    this.ctx.globalAlpha = alpha;
     this.ctx.drawImage(img, (cw - w) * focusX, (ch - h) / 2, w, h);
-    if (this.ambientCtx) this.ambientCtx.drawImage(img, 0, 0, 64, 36);
+    this.ctx.globalAlpha = 1;
   }
 
   destroy() {
