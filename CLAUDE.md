@@ -69,6 +69,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 - No `backdrop-filter` over anything that animates (it re-blurs every frame); use solid or translucent fills.
 - DPR is capped at 1.5 for the R3F scenes; one shadow-casting light at most per scene, the rack does not cast.
 - Frames: decoded off the main thread and only around the frame on screen (`lib/frame-store.ts`); phones load the cropped sets.
+- `lib/story-gl.ts` (three.js, the pours) is imported on demand by `Story.tsx`, so the first bundle stays small (about 540 KB uncompressed, 174 KB sent); keep three out of statically imported modules. The story reads load progress through `useLoadReport` (stable functions), not `useLoadProgress`, so chapter 1's progress doesn't re-render it.
 - Measure with `perf` style runs (CPU time per second of scrolling and idle) before and after a change.
 
 ## Rules

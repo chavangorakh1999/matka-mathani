@@ -10,8 +10,9 @@ import { applyStoryElements, particleWeights, type Callout } from '@/lib/story-e
 import { Particles, type ParticleMode } from '@/lib/particles';
 import { SKETCHES, type SketchKind } from '@/lib/scene-sketches';
 import { BRIDGE_SVG, applyBridge, splitFrame, type Bridge } from '@/lib/bridges';
-import { StoryGL, type GLTransition, type GLView } from '@/lib/story-gl';
-import { useLoadProgress } from './LoadProgress';
+// The WebGL stage (three.js and the pours) loads on demand, out of the page's first bundle.
+import type { StoryGL, GLTransition, GLView } from '@/lib/story-gl';
+import { useLoadReport } from './LoadProgress';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -76,6 +77,15 @@ const cssVar = (name: string) => getComputedStyle(document.documentElement).getP
  * `exitField` so the page carries on without a hard edge.
  * The timing maths lives in lib/story-timeline.ts.
  */
+function webglSupported() {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
 export function Story({ id, label, chapters, exitField }: Props) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -98,7 +108,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const glCanvasRef = useRef<HTMLCanvasElement>(null);
   const glRef = useRef<StoryGL | null>(null);
   const [gl, setGl] = useState<boolean | null>(null);
-  const { report, finish } = useLoadProgress();
+  const { report, finish } = useLoadReport();
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
 
@@ -112,7 +122,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
     const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setReduced(isReduced);
     // The WebGL stage needs every chapter to have frames; otherwise the 2D canvases draw the story.
-    setGl(!isReduced && chapters.every((c) => c.frames) && StoryGL.supported());
+    setGl(!isReduced && chapters.every((c) => c.frames) && webglSupported());
     const onChange = () => setDesktop(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -121,26 +131,31 @@ export function Story({ id, label, chapters, exitField }: Props) {
   // WebGL stage: one Three.js shader draws every chapter and the transitions between them.
   useEffect(() => {
     if (desktop === null || !gl || !glCanvasRef.current) return;
-    const stage = new StoryGL(
-      glCanvasRef.current,
-      chapters.map((c) => {
-        const f = c.frames!;
-        const mobileSet = !desktop && Boolean(f.mobile);
-        return {
-          pattern: mobileSet ? f.mobile! : f.desktop,
-          count: f.count,
-          focusX: desktop || mobileSet ? 0.5 : (f.mobileFocusX ?? 0.5),
-          boxAspect: desktop ? 16 / 9 : 9 / 16,
-          transition: c.transition ?? 'fade',
-          pour: c.pour3d,
-          gheePour: c.gheePour3d,
-        };
-      }),
-      cssVar('--scene-base') || '#1c120b',
-    );
-    glRef.current = stage;
     let cancelled = false;
+    let stage: StoryGL | null = null;
+    const onResize = () => stage?.resize();
     (async () => {
+      const { StoryGL } = await import('@/lib/story-gl');
+      if (cancelled || !glCanvasRef.current) return;
+      stage = new StoryGL(
+        glCanvasRef.current,
+        chapters.map((c) => {
+          const f = c.frames!;
+          const mobileSet = !desktop && Boolean(f.mobile);
+          return {
+            pattern: mobileSet ? f.mobile! : f.desktop,
+            count: f.count,
+            focusX: desktop || mobileSet ? 0.5 : (f.mobileFocusX ?? 0.5),
+            boxAspect: desktop ? 16 / 9 : 9 / 16,
+            transition: c.transition ?? 'fade',
+            pour: c.pour3d,
+            gheePour: c.gheePour3d,
+          };
+        }),
+        cssVar('--scene-base') || '#1c120b',
+      );
+      glRef.current = stage;
+      window.addEventListener('resize', onResize);
       await stage.load(0, (loaded, totalFrames) => report(loaded / totalFrames));
       if (cancelled) return;
       finish();
@@ -148,12 +163,10 @@ export function Story({ id, label, chapters, exitField }: Props) {
       ScrollTrigger.refresh();
       for (let i = 1; i < chapters.length && !cancelled; i++) await stage.load(i);
     })();
-    const onResize = () => stage.resize();
-    window.addEventListener('resize', onResize);
     return () => {
       cancelled = true;
       window.removeEventListener('resize', onResize);
-      stage.destroy();
+      stage?.destroy();
       glRef.current = null;
     };
     // chapters is static page data

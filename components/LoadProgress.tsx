@@ -11,6 +11,9 @@ type LoadProgress = {
 };
 
 const LoadProgressContext = createContext<LoadProgress | null>(null);
+// The reporting functions never change: the story uses only these, so progress updates (one per frame
+// loaded) don't re-render it.
+const LoadReportContext = createContext<Pick<LoadProgress, 'report' | 'finish'> | null>(null);
 
 export function LoadProgressProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState(0);
@@ -23,11 +26,22 @@ export function LoadProgressProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({ progress, done, report, finish }), [progress, done, report, finish]);
-  return <LoadProgressContext.Provider value={value}>{children}</LoadProgressContext.Provider>;
+  const reporters = useMemo(() => ({ report, finish }), [report, finish]);
+  return (
+    <LoadReportContext.Provider value={reporters}>
+      <LoadProgressContext.Provider value={value}>{children}</LoadProgressContext.Provider>
+    </LoadReportContext.Provider>
+  );
 }
 
 export function useLoadProgress() {
   const ctx = useContext(LoadProgressContext);
   if (!ctx) throw new Error('useLoadProgress must be used inside <LoadProgressProvider>');
+  return ctx;
+}
+
+export function useLoadReport() {
+  const ctx = useContext(LoadReportContext);
+  if (!ctx) throw new Error('useLoadReport must be used inside <LoadProgressProvider>');
   return ctx;
 }
