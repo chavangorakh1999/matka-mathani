@@ -38,9 +38,10 @@ Read these before building:
 | `assets/video/ch6-desktop.mp4` | Chapter 6, 1280x720, 10 s (Gemini). Makkhan melting into golden ghee in an iron kadhai on the chulha; the camera pushes in from the glass jar and dolchi to the kadhai. No people. |
 | `public/frames/ch6-desktop/frame_001..120.webp` | Chapter 6 desktop frames; phones crop at `mobileFocusX: 0.6`. |
 | `public/models/brass-bucket.glb` | Brass bucket, generated with Tripo (147 MB, 4.9 M triangles) and optimised with `scripts/optimize-glb.sh` to 1.1 MB (meshopt, 1024 px WebP textures). Real size, metres, 350 mm tall. |
-| `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. Not used yet. |
+| `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. `components/three/ClayPot.tsx` wraps it (measures the inside profile) but is not wired in yet. |
+| `public/models/clay-handi-lid.glb`, `brass-ladle.glb`, `ghee-pour-stream.glb`, `milk-crown-splash.glb`, `wicker-basket.glb`, `gauri.glb` | Optimised, not used yet. Generated at normalised sizes; real sizes and the use of each are in `docs/3d-plan.md`. |
 
-3D models: prompts and real sizes are in `docs/model-prompts.md`. Run every generated GLB through `scripts/optimize-glb.sh` and compare it with the original before using it; never commit the raw file.
+3D models: prompts and real sizes are in `docs/model-prompts.md`; how each is used, scene by scene, is in `docs/3d-plan.md` (built once the full set is in). Run every generated GLB through `scripts/optimize-glb.sh` and compare it with the original before using it; never commit the raw file.
 
 Load `ch1-desktop` frames at 768px and wider, `ch1-mobile` below. Preload chapter 1 during the preloader; lazy-load later chapters as the visitor approaches them. Show a still frame (the last frame) when `prefers-reduced-motion` is set.
 

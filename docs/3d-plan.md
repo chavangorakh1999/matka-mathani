@@ -1,0 +1,108 @@
+# 3D plan
+
+How every generated model is used, scene by scene, with timing, loading and checks. Nothing here is built until the full set of models is in; then the work goes in the order at the end.
+
+## Models
+
+| File | Status | Real size used | Notes |
+| --- | --- | --- | --- |
+| `brass-bucket.glb` | in, used (chapter 3 pour) | 350 mm tall with the handle, rim 230 mm | |
+| `clay-handi.glb` | in | 180 mm tall, 234 mm across | loading screen; dahi matka stand-in |
+| `clay-handi-lid.glb` | in | 185 mm across | generated at 112 mm, scaled up |
+| `brass-ladle.glb` | in | 380 mm long, bowl 85 mm | generated at 1 m |
+| `ghee-pour-stream.glb` | in | 250 mm fall | generated 1 m tall, pale yellow and opaque: gets a translucent gold material in code |
+| `milk-crown-splash.glb` | in | 120 mm across | generated 1 m; recoloured per liquid (milk white, ghee gold, chaas cream) |
+| `wicker-basket.glb` | in | 280 mm across | 3 MB (dense weave); try a lower triangle count before use |
+| `gauri.glb` | in | 1300 mm at the shoulder | one rigid mesh: turns and breathes, no walking |
+| `milk-bottle.glb`, `chaas-bottle.glb`, `ghee-jar.glb`, `ghee-dolchi.glb`, `makkhan-dish.glb`, `paneer-board.glb` | waiting | see `docs/model-prompts.md` | shelf products; the ghee jar is also the end of the ghee pour |
+| `dahi-matka.glb` | waiting (optional) | 120 mm tall | if it does not come, the clay handi plus a muslin cloth and string in code |
+| `rack.glb`, `mathani.glb` | waiting (optional) | | without them the procedural rack stays and the mathani is skipped |
+
+All models: optimised with `scripts/optimize-glb.sh` (about 1 MB each), loaded with the meshopt decoder through one manifest (`lib/models.ts`: url, real size, upright/forward fix, material overrides), and loaded only when their scene is near.
+
+## Scenes
+
+### 1. Loading screen: the handi fills (clay-handi, milk-crown-splash)
+
+- A small 3D canvas in the preloader: the handi turning slowly, warm key light from the left.
+- A thin milk stream falls into it from above; the milk surface inside rises with chapter 1's load progress (the pot's inside radius is measured from the mesh so the milk never pokes through the wall).
+- At 100%: the stream stops, a small crown splash rises from the surface, and the camera dives into the milk; the screen goes milk-white and clears to chapter 1.
+- The flat SVG pot stays as the instant first paint and the fallback (no WebGL, reduced motion); the 3D pot replaces it once it has loaded.
+
+### 2. Milking into the boil (brass-bucket, clay-handi-lid, milk-crown-splash)
+
+Played over chapter 3's held first frame (its `intro`, about 2 viewport heights of scroll):
+
+| Share of the intro | What happens |
+| --- | --- |
+| 0–15% | the bucket swings in from the top right |
+| 12–25% | it tips |
+| 22–60% | milk pours from inside the bucket over its lip into the handi; the crown splash pulses at the mouth with the drops and ripple |
+| 60–70% | the stream thins and breaks off; the bucket tips back and leaves |
+| 68–76% | the lid drops onto the handi with a small bounce |
+| 76–90% | the lid rattles with the boil (three short lifts and tilts), steam puffs escape at the rim |
+| 90–100% | the lid lifts off and away in a burst of steam as the boil video starts |
+
+The lid's size and seat come from the same pot-mouth mapping as the pour, so it sits on the painted handi at any window size.
+
+### 3. Ghee into the jar, and into the shop (brass-ladle, ghee-pour-stream, ghee-jar, milk-crown-splash in gold)
+
+Played over chapter 6's held last frame (its `outro`), with the painted kadhai softening behind:
+
+| Share of the outro | What happens |
+| --- | --- |
+| 0–15% | the glass jar rises into frame on the right; the kadhai blurs and dims |
+| 10–25% | the ladle dips into the painted ghee and lifts out, dripping |
+| 25–35% | it moves over the jar and tips |
+| 30–70% | the ghee stream runs from the ladle lip into the jar (the stream model stretched to the gap, a flowing highlight scrolled along it); the ghee level rises inside the jar; a small gold splash at the surface |
+| 70–80% | the stream thins and breaks; the ladle leaves |
+| 80–92% | the green lid drops on and twists shut |
+| 92–100% | the label turns to the front; the jar holds the centre as section 01 rises over the story |
+
+The same jar then appears on the shelf when it drops into its slot, so the hand-off reads as one object.
+
+### 4. The dairy shelf (product GLBs, milk-crown-splash, optional rack)
+
+- Each procedural pack is replaced by its GLB at real relative size; printed labels stay as a separate band in code where a pack has a label.
+- Landing splash: the crown splash GLB in the product's colour, scaled up and settling in about 0.4 s, with the existing droplets.
+- Dahi: the dahi matka GLB, or the clay handi at matka size with a muslin cloth and string in code.
+- If `rack.glb` arrives it replaces the procedural rack, with the shelf heights measured from it.
+
+### 5. The basket (wicker-basket)
+
+- A small 3D basket in the header button (its own tiny canvas, loaded after the first scroll).
+- Add to basket: a mini copy of the product arcs from the card into the header basket, the basket dips and bounces, a small splash in the product's colour, the count ticks up.
+- The drawer's empty state shows the basket turning slowly.
+
+### 6. Gauri (gauri)
+
+- The closing band: Gauri stands beside "Kal subah", turns her head and body a little towards the pointer, breathes (slow scale on the chest), the bell swings (the bell is part of the mesh, so the whole cow sways a touch instead).
+- The 404 page and the empty basket can reuse her.
+
+## Loading budget
+
+| When | What loads |
+| --- | --- |
+| Preloader | clay-handi (1 MB) after chapter 1's first frames |
+| After chapter 1 | bucket, lid, crown splash (3 MB) |
+| Near chapter 5 | ladle, ghee stream, ghee jar (about 3 MB) |
+| Shelf within one screen | the product GLBs (about 6 MB) |
+| First scroll | wicker basket; Gauri near the closing band |
+
+Phones get the same models with a lower pixel ratio. Reduced motion skips every animation and shows the still frames and the flat pot.
+
+## Checks for each scene
+
+- Stills at the key moments (entry, mid-pour, lid on, lift) at 1440×900 and 390×844.
+- One recorded clip per scene.
+- The model lands where it should at three window sizes (the pot-mouth mapping).
+- No console errors; a model failing to load leaves the scene as it was, never a broken page.
+
+## Order of work once the models are in
+
+1. `lib/models.ts` manifest and loader (sizes, orientation, material overrides, lazy loading).
+2. Scene 2: lid and crown splash added to the milk pour.
+3. Scene 3: the ghee pour into the jar.
+4. Scene 4: shelf products and the crown splash on landing.
+5. Scene 1: the loading screen.
+6. Scenes 5 and 6: the basket and Gauri.
