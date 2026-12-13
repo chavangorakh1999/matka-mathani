@@ -14,6 +14,52 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOutBounce = (x: number) => {
+  const n = 7.5625;
+  const d = 2.75;
+  if (x < 1 / d) return n * x * x;
+  if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75;
+  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375;
+  return n * (x -= 2.625 / d) * x + 0.984375;
+};
+
+const LID_URL = '/models/clay-handi-lid.glb';
+const CROWN_URL = '/models/milk-crown-splash.glb';
+const LID_M = 0.215; // lid diameter, metres: covers the painted handi's rim
+const CROWN_M = 0.09; // crown splash width, metres (its pool stays inside the pot)
+// Share of the intro: the pour runs first, then the lid.
+const POUR_END = 0.68;
+
+/** Loads a model, centres it on x/z with its base at y = 0, and reports its width in model units. */
+function normalise(root: THREE.Object3D) {
+  const box = new THREE.Box3().setFromObject(root);
+  const c = box.getCenter(new THREE.Vector3());
+  root.position.set(-c.x, -box.min.y, -c.z);
+  const holder = new THREE.Group();
+  holder.add(root);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) m.frustumCulled = false;
+  });
+  return { holder, width: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
+}
+
+/** A soft round puff texture for steam. */
+function puffTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,252,246,0.55)');
+  grad.addColorStop(0.45, 'rgba(255,250,240,0.22)');
+  grad.addColorStop(1, 'rgba(255,250,240,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const PUFFS = 14;
 
 // The painted handi's rim reads wider than its 170 mm opening; 0.2 m keeps the bucket in proportion.
 const MOUTH_M = 0.2;
@@ -84,6 +130,13 @@ export class MilkPour {
   private s = new THREE.Vector3();
   private envTex: THREE.Texture;
   private loaded = false;
+  private lid: { holder: THREE.Group; width: number } | null = null;
+  private crown: { holder: THREE.Group; width: number } | null = null;
+  private crownShown = 0;
+  private puffs: { sprite: THREE.Sprite; life: number; max: number; v: THREE.Vector3; size: number }[] = [];
+  private puffTex: THREE.Texture | null = null;
+  private lastBump = 0;
+  private burst = false;
   private lipLocal = new THREE.Vector3();
   private rimY = 0.233;
   private W = 1;
@@ -123,8 +176,31 @@ export class MilkPour {
     this.scene.add(this.stream, this.core, this.ripple, this.drops);
     this.scene.visible = false;
 
+    this.puffTex = puffTexture();
+    for (let i = 0; i < PUFFS; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.puffTex, transparent: true, depthWrite: false, opacity: 0 }));
+      sprite.visible = false;
+      this.scene.add(sprite);
+      this.puffs.push({ sprite, life: 0, max: 1, v: new THREE.Vector3(), size: 1 });
+    }
+
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.load(LID_URL, (gltf) => {
+      // Tint the generated clay towards the painted handi's darker, browner terracotta.
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) (mesh.material as THREE.MeshStandardMaterial).color.setRGB(0.62, 0.6, 0.72, THREE.LinearSRGBColorSpace);
+      });
+      this.lid = normalise(gltf.scene);
+      this.lid.holder.visible = false;
+      this.scene.add(this.lid.holder);
+    });
+    loader.load(CROWN_URL, (gltf) => {
+      this.crown = normalise(gltf.scene);
+      this.crown.holder.visible = false;
+      this.scene.add(this.crown.holder);
+    });
     loader.load(modelUrl, (gltf) => {
       const model = gltf.scene;
       // Pour from the rim's left edge: put that point at the pivot's origin.
@@ -170,12 +246,14 @@ export class MilkPour {
    * Poses the pour at progress t (0..1) aimed at `target`; `fade` hides it when the chapter is not on
    * screen. Returns false when there is nothing to draw.
    */
-  update(t: number, target: PourTarget, W: number, H: number, dt: number, time: number) {
+  update(P: number, target: PourTarget, W: number, H: number, dt: number, time: number) {
     this.W = W;
     this.H = H;
     this.camera.aspect = W / H;
     this.camera.updateProjectionMatrix();
-    const on = this.loaded && t > 0 && t < 1;
+    const on = this.loaded && P > 0 && P < 1;
+    // The pour runs over the first part of the intro; the lid over the rest.
+    const t = clamp(P / POUR_END);
     this.scene.visible = on;
     if (!on) return false;
 
@@ -195,7 +273,7 @@ export class MilkPour {
 
     // Lip sits up and to the right of the mouth while pouring; comes in from, and leaves to, the top right.
     const lip = new THREE.Vector3(0.1 * unit, 0.115 * unit, 0.04 * unit).add(mouth);
-    const away = new THREE.Vector3(0.9 * unit, 0.7 * unit, 0);
+    const away = new THREE.Vector3(0.75 * unit, 1.15 * unit, 0);
     this.pivot.position.copy(lip).addScaledVector(away, 1 - enter).addScaledVector(away, leave);
     this.pivot.rotation.set(0.12, -0.35, THREE.MathUtils.lerp(0.18, 1.55, tip) + Math.sin(time * 1.3) * 0.015);
 
@@ -266,6 +344,57 @@ export class MilkPour {
     this.ripple.scale.setScalar((0.02 + pulse * 0.05) * unit);
     rm.opacity = pouring ? 0.55 * (1 - pulse) : THREE.MathUtils.damp(rm.opacity, 0, 6, dt);
 
+    // Crown splash where the stream lands: grows in when the pour is full, pulses, sinks away after.
+    if (this.crown) {
+      this.crownShown = THREE.MathUtils.damp(this.crownShown, pouring ? 1 : 0, pouring ? 7 : 10, dt);
+      const c = this.crown.holder;
+      c.visible = this.crownShown > 0.02;
+      const k = (CROWN_M / this.crown.width) * unit * this.crownShown;
+      c.scale.set(k, k * (0.85 + Math.sin(time * 11) * 0.12), k);
+      c.position.copy(mouth).add(new THREE.Vector3(0.006 * unit, -0.004 * unit, 0.01 * unit));
+      c.rotation.set(0.3, time * 0.6, 0);
+    }
+
+    // The lid: drops onto the handi and bounces, rattles three times with the boil, lifts off.
+    if (this.lid) {
+      const l = this.lid.holder;
+      const drop = easeOutBounce(seg(P, POUR_END, POUR_END + 0.08));
+      const r = seg(P, POUR_END + 0.08, 0.9);
+      const lift = easeInOut(seg(P, 0.9, 1));
+      const ph = r * 3;
+      const bump = r > 0 && r < 1 ? Math.pow(Math.max(0, Math.sin(ph * Math.PI)), 2) : 0;
+      l.visible = P >= POUR_END;
+      const k = (LID_M / this.lid.width) * unit;
+      l.scale.setScalar(k);
+      l.position.copy(mouth).add(new THREE.Vector3(lift * 0.28 * unit, -0.006 * unit + (1 - drop) * 0.4 * unit + bump * 0.012 * unit + lift * 0.5 * unit, 0.01 * unit));
+      l.rotation.set(0.18 + lift * 0.3, 0, Math.sin(ph * Math.PI * 2) * 0.07 * bump - lift * 0.55);
+      // Steam escapes at the rim on each rattle, and bursts out when the lid comes off.
+      const peak = Math.floor(ph);
+      if (bump > 0.7 && peak !== this.lastBump) {
+        this.lastBump = peak;
+        this.puff(mouth.clone().add(new THREE.Vector3(-0.1 * unit, 0, 0)), unit, 0.08);
+        this.puff(mouth.clone().add(new THREE.Vector3(0.1 * unit, 0, 0)), unit, 0.08);
+      }
+      if (r <= 0) this.lastBump = -1;
+      if (lift > 0.05 && !this.burst) {
+        this.burst = true;
+        for (let i = 0; i < 6; i++) this.puff(mouth.clone().add(new THREE.Vector3((i / 5 - 0.5) * 0.16 * unit, 0.01 * unit, 0)), unit, 0.12);
+      }
+      if (lift === 0) this.burst = false;
+    }
+    for (const p of this.puffs) {
+      if (p.life <= 0) {
+        p.sprite.visible = false;
+        continue;
+      }
+      p.life -= dt;
+      p.sprite.position.addScaledVector(p.v, dt);
+      const a = 1 - p.life / p.max;
+      p.sprite.visible = true;
+      p.sprite.scale.set(p.size * (0.7 + a * 1.4), p.size * (0.9 + a * 2.2), 1);
+      (p.sprite.material as THREE.SpriteMaterial).opacity = Math.sin(Math.min(1, a) * Math.PI) * 0.5;
+    }
+
     for (let i = 0; i < DROPS; i++) {
       const d = this.dropState[i];
       if (d.life > 0) {
@@ -284,8 +413,17 @@ export class MilkPour {
     return true;
   }
 
+  private puff(at: THREE.Vector3, unit: number, size: number) {
+    const p = this.puffs.find((x) => x.life <= 0) ?? this.puffs[0];
+    p.max = p.life = 1.1 + Math.random() * 0.5;
+    p.size = size * unit * (0.8 + Math.random() * 0.5);
+    p.v.set((Math.random() - 0.5) * 0.05 * unit, (0.12 + Math.random() * 0.08) * unit, 0);
+    p.sprite.position.copy(at);
+  }
+
   dispose() {
     this.envTex.dispose();
+    this.puffTex?.dispose();
     this.stream.geometry.dispose();
     this.core.geometry.dispose();
   }
