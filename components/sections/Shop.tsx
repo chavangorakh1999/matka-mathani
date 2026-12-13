@@ -1,5 +1,6 @@
 'use client';
 
+import { ThreeGuard } from '../three/ThreeGuard';
 import { flyToBasket } from '@/lib/basket-fly';
 import { mountEarly } from '@/lib/model-queue';
 import dynamic from 'next/dynamic';
@@ -101,7 +102,9 @@ export function Shop() {
       <div className="shelf-stage">
         <div className="shelf-canvas">
           {mount3d ? (
-            <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} />
+            <ThreeGuard fallback={<div className="shelf-fallback" aria-hidden="true" />}>
+              <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} />
+            </ThreeGuard>
           ) : (
             <div className="shelf-fallback" aria-hidden="true" />
           )}

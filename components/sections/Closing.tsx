@@ -1,5 +1,6 @@
 'use client';
 
+import { ThreeGuard } from '../three/ThreeGuard';
 import dynamic from 'next/dynamic';
 import { mountEarly } from '@/lib/model-queue';
 import { useEffect, useRef, useState } from 'react';
@@ -28,7 +29,11 @@ export function Closing() {
     <>
       <section ref={ref} className="section closing field-night" aria-labelledby="closing-title">
         <p className="ghost-word" aria-hidden="true">Kal</p>
-        <div className="closing-gauri" aria-hidden="true">{near && <GauriScene active={onScreen} />}</div>
+        <div className="closing-gauri" aria-hidden="true">{near && (
+          <ThreeGuard>
+            <GauriScene active={onScreen} />
+          </ThreeGuard>
+        )}</div>
         <div className="closing-band">
           <div>
             <h2 className="section-title" id="closing-title">

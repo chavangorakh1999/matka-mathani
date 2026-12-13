@@ -1,5 +1,6 @@
 'use client';
 
+import { ThreeGuard } from './three/ThreeGuard';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { mountEarly } from '@/lib/model-queue';
@@ -10,5 +11,9 @@ const BasketFlight = dynamic(() => import('./three/BasketFlight'), { ssr: false 
 export function BasketFlightMount() {
   const [near, setNear] = useState(false);
   useEffect(() => mountEarly(document.getElementById('shop'), () => setNear(true)), []);
-  return near ? <BasketFlight /> : null;
+  return near ? (
+    <ThreeGuard>
+      <BasketFlight />
+    </ThreeGuard>
+  ) : null;
 }

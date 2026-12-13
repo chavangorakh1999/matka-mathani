@@ -1,5 +1,6 @@
 'use client';
 
+import { ThreeGuard } from './three/ThreeGuard';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { formatPrice } from '@/lib/catalog';
@@ -49,7 +50,11 @@ export function BasketDrawer() {
 
         {lines.length === 0 ? (
           <div className="drawer-empty">
-            <div className="drawer-empty-basket" aria-hidden="true">{isOpen && motion && <BasketSpin />}</div>
+            <div className="drawer-empty-basket" aria-hidden="true">{isOpen && motion && (
+              <ThreeGuard>
+                <BasketSpin />
+              </ThreeGuard>
+            )}</div>
             <p className="drawer-empty-title">Abhi khaali hai.</p>
             <p>Pick something from the dairy shelf.</p>
             <a className="btn" href="#shop" onClick={close}>
