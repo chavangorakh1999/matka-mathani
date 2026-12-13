@@ -7,6 +7,7 @@
 // memory stays at a handful of 1280x720 textures however long the story is.
 
 import * as THREE from 'three';
+import { MilkPour } from './pour3d';
 
 export type GLTransition = 'fade' | 'milk' | 'smoke' | 'swirl' | 'gold';
 const KIND: Record<GLTransition, number> = { fade: 0, milk: 1, smoke: 2, swirl: 3, gold: 4 };
@@ -27,6 +28,8 @@ export type GLChapter = {
   boxAspect: number;
   /** How this chapter arrives from the previous one. */
   transition: GLTransition;
+  /** A 3D pour into a pot in this chapter's first frame (pot mouth in frame-box coordinates, 0..1). */
+  pour?: { model: string; mouth: [number, number]; mouthWidth: number };
 };
 
 /** What the stage shows this frame, from storyState(). */
@@ -38,6 +41,8 @@ export type GLView = {
   frameB: number;
   driftA: number; // 0..1 slow push-in
   driftB: number;
+  /** The 3D pour: which chapter, and its progress 0..1 (0 or 1 = not on screen). */
+  pour?: { chapter: number; t: number };
 };
 
 const pad = (n: number) => String(n).padStart(3, '0');
@@ -177,6 +182,8 @@ export class StoryGL {
   private cancelled = false;
   private requested = new Set<number>();
   private blank: THREE.DataTexture;
+  private pour: MilkPour | null = null;
+  private lastDraw = performance.now();
   private onPointer = (e: PointerEvent) => {
     this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
   };
@@ -197,7 +204,10 @@ export class StoryGL {
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    // The frame shader writes colours straight out; sRGB output only affects the lit 3D props.
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.autoClear = false;
     this.images = chapters.map((c) => new Array(c.count));
     this.slots = Array.from({ length: 4 }, () => {
       const tex = new THREE.Texture();
@@ -229,6 +239,8 @@ export class StoryGL {
       },
     });
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
+    const withPour = chapters.find((c) => c.pour);
+    if (withPour?.pour) this.pour = new MilkPour(this.renderer, withPour.pour.model);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
     this.resize();
   }
@@ -376,7 +388,31 @@ export class StoryGL {
     u.uKind.value = KIND[kind];
     const e = EDGE[kind];
     (u.uEdge.value as THREE.Vector3).set(e[0], e[1], e[2]);
+    this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
+
+    // 3D props over the frames: the milk pour into chapter 3's handi.
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - this.lastDraw) / 1000);
+    this.lastDraw = now;
+    if (this.pour && v.pour) {
+      const ch = v.pour.chapter;
+      const cfg = this.chapters[ch].pour!;
+      const W = this.canvas.clientWidth || window.innerWidth;
+      const H = this.canvas.clientHeight || window.innerHeight;
+      const drift = ch === v.a ? v.driftA : v.driftB;
+      const { box } = this.maps(ch, drift, this.image(ch, 0));
+      // box uv = screen uv * box.xy + box.zw, so screen uv = (box uv - box.zw) / box.xy
+      const target = {
+        x: ((cfg.mouth[0] - box[2]) / box[0]) * W,
+        y: ((cfg.mouth[1] - box[3]) / box[1]) * H,
+        width: (cfg.mouthWidth / box[0]) * W,
+      };
+      if (this.pour.update(v.pour.t, target, W, H, dt, now / 1000)) {
+        this.renderer.clearDepth();
+        this.renderer.render(this.pour.scene, this.pour.camera);
+      }
+    }
   }
 
   destroy() {
@@ -385,6 +421,7 @@ export class StoryGL {
     window.removeEventListener('pointermove', this.onPointer);
     this.slots.forEach((s) => s.tex.dispose());
     this.blank.dispose();
+    this.pour?.dispose();
     this.material.dispose();
     this.renderer.dispose();
   }

@@ -17,6 +17,9 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export type ChapterField = 'dawn' | 'milk' | 'clay' | 'night' | 'lime' | 'butter' | 'ghee';
 
+// The vector pours (lib/bridges.ts) looked flat next to the painted video; the 3D pour replaces them.
+const DRAWN_BRIDGES = false;
+
 export type StoryChapter = {
   field: ChapterField;
   /**
@@ -40,6 +43,8 @@ export type StoryChapter = {
   transition?: GLTransition;
   /** Width of the hand-over into this chapter in viewport heights (default 0.7; pours want more). */
   seam?: number;
+  /** A real 3D pour (WebGL) into a pot in this chapter's first frame, played over its `intro`. */
+  pour3d?: { model: string; mouth: [number, number]; mouthWidth: number };
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -125,6 +130,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
           focusX: desktop || mobileSet ? 0.5 : (f.mobileFocusX ?? 0.5),
           boxAspect: desktop ? 16 / 9 : 9 / 16,
           transition: c.transition ?? 'fade',
+          pour: c.pour3d,
         };
       }),
       cssVar('--scene-base') || '#1c120b',
@@ -235,7 +241,17 @@ export function Story({ id, label, chapters, exitField }: Props) {
             const ch = chapters[i];
             return splitFrame(st.chapters[i].frame, ch.intro, ch.outro).frame * ((ch.frames?.count ?? 1) - 1);
           };
+          // The 3D pour starts once the seam into its chapter has cleared.
+          const pourIdx = chapters.findIndex((c) => c.pour3d && c.intro);
+          let pour: GLView['pour'];
+          if (pourIdx >= 0) {
+            const pc = st.chapters[pourIdx];
+            const bridge = splitFrame(pc.frame, chapters[pourIdx].intro).bridge;
+            const t = Math.min(1, Math.max(0, (bridge - 0.3) / 0.7));
+            if (pc.visible > 0.001) pour = { chapter: pourIdx, t };
+          }
           const view: GLView = {
+            pour,
             a,
             b,
             mix: b !== a ? st.chapters[b].enter : 0,
@@ -370,6 +386,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
 
         <canvas ref={particleCanvasRef} className="story-particles" aria-hidden="true" />
 
+        {DRAWN_BRIDGES && (
         <div className="story-bridges" aria-hidden="true">
           {chapters.map((c, i) => {
             const bridge = c.intro ?? c.outro;
@@ -386,6 +403,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
             );
           })}
         </div>
+        )}
 
         <div className="story-marks" aria-hidden="true">
           {chapters.map((c, i) => (

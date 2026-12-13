@@ -59,6 +59,9 @@ const chapters: StoryChapter[] = [
     field: 'clay',
     // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
     frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
+    // The brass bucket pours the morning's milk into the handi before the boil plays.
+    intro: { kind: 'pour-milk', share: 0.6 },
+    pour3d: { model: '/models/brass-bucket.glb', mouth: [0.522, 0.478], mouthWidth: 0.155 },
     ghostWord: 'Ubaal',
     eyebrow: 'Chapter 03 · The slow boil',
     titleLines: ['Dheemi aanch,'],
@@ -69,11 +72,11 @@ const chapters: StoryChapter[] = [
     },
     stat: { value: '4', unit: 'hrs', caption: 'on a low flame' },
     callouts: [
-      { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.15 },
-      { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.35 },
+      { x: 0.6, y: 0.47, label: 'Mitti ki handi', at: 0.64 },
+      { x: 0.55, y: 0.8, label: 'Lakdi ki dheemi aanch', at: 0.78 },
     ],
     particles: 'embers',
-    length: 2.6,
+    length: 4.4,
   },
   {
     transition: 'smoke',
