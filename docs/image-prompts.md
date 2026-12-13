@@ -146,3 +146,57 @@ Continue this shot: a brass ladle dips into the golden ghee and lifts out, then 
 ffmpeg -i chapterN-desktop.mp4 -vf fps=12 -c:v libwebp -quality 62 -compression_level 6 public/frames/chN-desktop/frame_%03d.webp
 ffmpeg -i chapterN-mobile.mp4  -vf fps=12 -c:v libwebp -quality 62 -compression_level 6 public/frames/chN-mobile/frame_%03d.webp
 ```
+
+## Next batch: no faces, vertical, 1080p
+
+Order: make the image in Gemini first, then animate that image in Veo (image-to-video). Veo settings: 1080p, 16:9 for desktop or 9:16 for phones, 8 s. Add the style line to every image prompt. Upload the reference named in each step.
+
+### Chapter 2 without a face (desktop, then vertical)
+
+Reference: a chapter 2 still (the shed, Gauri, the calf, the brass bucket).
+
+Image:
+
+```
+Same cowshed, same cow and calf, same style. A village woman in a red saree sits on a low wooden stool beside the cow, seen only from behind: her back to the camera, her head covered by the saree's edge, her face never visible. A shiny brass bucket with white froth stands beside her stool in a sunbeam. The calf stands at the cow's front, the cow eats hay from a clay trough. Golden morning light through the open door on the left, dust sparkling. Wide 16:9 landscape format.
+```
+
+Video (Veo, from that image):
+
+```
+Animate this scene: the woman, always seen from behind, works calmly with small movements of her shoulders and arms, her face stays turned away from the camera the whole time. The froth in the brass bucket slowly rises. The cow chews and flicks her ears and tail, the calf shifts and looks around, dust drifts in the sunbeam. Static camera. Nothing appears or disappears. 8 seconds.
+```
+
+### Chapter 3 without a face
+
+Reference: the chapter 3 still (handi on the chulha).
+
+Image:
+
+```
+Same kitchen corner and style. The clay handi of milk on the mud chulha, a gentle wood fire glowing underneath, a thick layer of malai on top, steam curling into the window light. From the right edge of the frame, only a woman's forearm and hand with glass bangles reach in, holding a long wooden spoon resting in the pot. Her shoulder, head and face are outside the frame. Wide 16:9 landscape format.
+```
+
+Video:
+
+```
+Animate this scene: the hand with bangles slowly stirs the milk with the wooden spoon in gentle circles, then lifts the spoon and withdraws out of the right edge of the frame; only the forearm and hand are ever visible. The flames flicker, steam rises and curls, the malai wrinkles. Very slow push-in toward the pot. 8 seconds.
+```
+
+### Vertical versions (chapters 2 to 6)
+
+For each chapter, upload the chapter's desktop still and ask Gemini to recompose it tall, then animate it with the same motion prompt as the desktop video plus "Tall 9:16 vertical format."
+
+Image (fill in the subject):
+
+```
+Recreate this exact scene as a tall 9:16 vertical composition: the same place, objects, colours, light and style, nothing added or removed. Centre the {subject} in the frame and keep it fully visible, with room above for a title. Tall 9:16 vertical format. No text.
+```
+
+Subjects: chapter 2 "cow, calf and the brass bucket"; chapter 3 "clay handi on the chulha with its steam"; chapter 4 "covered matka and the oil lamp"; chapter 5 "matka with the mathani and the rope held by two hands"; chapter 6 "iron kadhai of melting ghee".
+
+Then extract frames with the commands below into `public/frames/chN-mobile/` (they replace the current phone crops) and set `mobile` in `app/page.tsx` (already pointing at those folders).
+
+### 1080p
+
+Regenerate any chapter at 1080p with the same image and motion prompts; extract the desktop frames at 1600 px wide to keep the files small: add `scale=1600:-2,` before `fps=12` in the ffmpeg command.
