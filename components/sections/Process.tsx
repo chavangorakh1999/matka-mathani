@@ -1,3 +1,5 @@
+import { MathaniIndicator } from '../MathaniIndicator';
+
 /** Section 01, on the clay field the story fades into: three steps of the method as image cards. */
 const steps = [
   {
@@ -30,6 +32,7 @@ export function Process() {
             Three steps, no shortcuts. Curd, not cream. A wooden churner, not a machine. A low flame, not a timer.
           </p>
         </div>
+        <MathaniIndicator />
       </div>
       <ol className="step-cards">
         {steps.map((s, i) => (

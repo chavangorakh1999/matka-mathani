@@ -42,6 +42,7 @@ export function ModelPrefetch() {
       markModelsReady();
       // The scenes' code; their useGLTF.preload calls parse the models from the cache.
       await Promise.allSettled([
+        import('./three/MathaniScene'),
         import('./three/DairyShelf'),
         import('./three/BasketFlight'),
         import('./three/GauriScene'),

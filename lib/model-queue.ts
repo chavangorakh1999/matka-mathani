@@ -42,6 +42,7 @@ export function afterLoadingScreen(fn: () => void) {
 /** Every model the page uses after the loading screen, in the order the visitor meets them. */
 export const MODEL_ORDER = [
   // The bucket, ladle and ghee jar are loaded by the pours themselves (afterLoadingScreen).
+  '/models/mathani.glb', // section 01, beside the heading
   '/models/rack.glb', // section 02, the shelf
   '/models/milk-bottle.glb',
   '/models/makkhan-dish.glb',

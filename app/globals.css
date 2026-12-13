@@ -555,3 +555,11 @@ a { color: inherit; }
 /* Skip link: off screen until focused */
 .skip-link { position: fixed; left: var(--space-4); top: var(--space-3); z-index: 80; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--ink); color: #fbf6ec; font: 600 14px/20px var(--font-sans); text-decoration: none; transform: translateY(-200%); }
 .skip-link:focus { transform: none; }
+
+/* Section 01: the 3D mathani beside the heading (components/MathaniIndicator.tsx) */
+.mathani-indicator { position: absolute; right: 0; top: 50%; width: min(460px, 34vw); height: 300px; transform: translateY(-50%); pointer-events: none; }
+.process .section-head { max-width: none; padding-right: min(480px, 36vw); }
+@media (max-width: 900px) {
+  .mathani-indicator { display: none; }
+  .process .section-head { padding-right: 0; }
+}
