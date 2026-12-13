@@ -38,6 +38,7 @@ Read these before building:
 | `assets/video/ch6-desktop.mp4` | Chapter 6, 1280x720, 10 s (Gemini). Makkhan melting into golden ghee in an iron kadhai on the chulha; the camera pushes in from the glass jar and dolchi to the kadhai. No people. |
 | `public/frames/ch6-desktop/frame_001..120.webp` | Chapter 6 desktop frames; phones crop at `mobileFocusX: 0.6`. |
 | `public/models/brass-bucket.glb` | Brass bucket, generated with Tripo (147 MB, 4.9 M triangles) and optimised with `scripts/optimize-glb.sh` to 1.1 MB (meshopt, 1024 px WebP textures). Real size, metres, 350 mm tall. |
+| `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. Not used yet. |
 
 3D models: prompts and real sizes are in `docs/model-prompts.md`. Run every generated GLB through `scripts/optimize-glb.sh` and compare it with the original before using it; never commit the raw file.
 
