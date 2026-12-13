@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ModelKind } from '@/lib/catalog';
+import { ClayPot, useClayPot } from './ClayPot';
 
-// Procedural models of the whole line, so no model files are needed. Every model stands with its
+// Procedural models of the line (the dahi matka uses the generated clay handi, with the procedural pot as its fallback). Every model stands with its
 // base at y = 0 and is about 1.6–2 units tall. Labels are drawn on canvases in the site's fonts.
 
 const CLAY = '#b5653a';
@@ -190,6 +191,66 @@ function ChaasBottle() {
         <meshStandardMaterial color={CREAM} roughness={0.5} />
       </mesh>
       <Label radius={0.645} y={0.55} height={0.42} map={label} />
+    </group>
+  );
+}
+
+/**
+ * Dahi: the generated clay handi (ClayPot) with set curd inside, under a muslin cloth tied with string.
+ * The cloth follows the pot's measured outline and hangs in soft folds. Until the model has loaded the
+ * procedural matka below stands in.
+ */
+function ClayMatka() {
+  const H = 1.24;
+  const { inside } = useClayPot();
+  const k = H / 0.18;
+  const outer = (hm: number) => (inside(hm) / 0.9) * k; // outside radius in scene units
+  const { cloth, stringY, stringR } = useMemo(() => {
+    const top = H;
+    const pts: [number, number][] = [
+      [0, top + 0.1],
+      [outer(0.178) * 0.5, top + 0.09],
+      [outer(0.178) * 0.85, top + 0.055],
+      [outer(0.178) + 0.025, top + 0.0],
+    ];
+    // Down the neck and shoulder, just outside the clay, flaring at the hem.
+    for (let i = 1; i <= 8; i++) {
+      const hm = 0.178 - i * 0.006;
+      const flare = Math.max(0, i - 4) * 0.012;
+      pts.push([outer(hm) + 0.022 + flare, hm * k]);
+    }
+    const g = lathe(pts, 120);
+    // Soft folds below the string: push the radius in and out around the pot.
+    const pos = g.getAttribute('position');
+    const v = new THREE.Vector3();
+    const sy = (0.178 - 0.012) * k;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const below = Math.max(0, (sy - v.y) / (0.04 * k));
+      if (below <= 0) continue;
+      const a = Math.atan2(v.z, v.x);
+      const f = 1 + Math.min(1, below) * (0.035 * Math.sin(a * 11) + 0.018 * Math.sin(a * 5 + 1.3));
+      pos.setXYZ(i, v.x * f, v.y - Math.min(1, below) * 0.02 * (1 + Math.sin(a * 7)), v.z * f);
+    }
+    g.computeVertexNormals();
+    return { cloth: g, stringY: sy, stringR: outer(0.166) + 0.03 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inside]);
+  return (
+    <group>
+      <ClayPot height={H} level={0.82} surface="#fbf6ea" tint="#a3948c" />
+      <mesh geometry={cloth} castShadow>
+        <meshStandardMaterial color="#f1e9d8" roughness={1} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, stringY, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[stringR, 0.018, 8, 96]} />
+        <meshStandardMaterial color="#8a5a34" roughness={0.9} />
+      </mesh>
+      {/* Paper tag on the string */}
+      <mesh position={[stringR * 0.55, stringY - 0.2, stringR * 0.86]} rotation={[0.1, 0.56, -0.12]}>
+        <boxGeometry args={[0.26, 0.16, 0.01]} />
+        <meshStandardMaterial color={CREAM} roughness={0.9} />
+      </mesh>
     </group>
   );
 }
@@ -399,7 +460,11 @@ export function DairyModel({ kind }: { kind: ModelKind }) {
     case 'chaas':
       return <ChaasBottle />;
     case 'matka':
-      return <Matka />;
+      return (
+        <Suspense fallback={<Matka />}>
+          <ClayMatka />
+        </Suspense>
+      );
     case 'butter':
       return <Butter />;
     case 'paneer':

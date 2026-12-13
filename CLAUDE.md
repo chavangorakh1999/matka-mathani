@@ -38,7 +38,7 @@ Read these before building:
 | `assets/video/ch6-desktop.mp4` | Chapter 6, 1280x720, 10 s (Gemini). Makkhan melting into golden ghee in an iron kadhai on the chulha; the camera pushes in from the glass jar and dolchi to the kadhai. No people. |
 | `public/frames/ch6-desktop/frame_001..120.webp` | Chapter 6 desktop frames; phones crop at `mobileFocusX: 0.6`. |
 | `public/models/brass-bucket.glb` | Brass bucket, generated with Tripo (147 MB, 4.9 M triangles) and optimised with `scripts/optimize-glb.sh` to 1.1 MB (meshopt, 1024 px WebP textures). Real size, metres, 350 mm tall. |
-| `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. Used on the loading screen (`ClayPot.tsx`). |
+| `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. Used on the loading screen (`ClayPot.tsx`) and as the dahi matka on the shelf (`ClayMatka` in `DairyModels.tsx`: tinted down, set curd inside, a muslin cloth that follows the pot's measured outline with folds below the string; the procedural pot shows while it loads). |
 | `public/models/clay-handi-lid.glb`, `milk-crown-splash.glb` | Optimised. The lid is used on the loading screen; the crown splash in the chapter 3 pour and on the loading screen. |
 | `public/models/brass-ladle.glb` | Optimised; used in the chapter 6 ghee pour. |
 | `public/models/ghee-pour-stream.glb` | Optimised; not used (stretching it looked cut, the stream is drawn as a tube instead). |

@@ -65,6 +65,7 @@ export function ClayPot({
   surface = '#fbf8f0',
   wobble = 0,
   glow = 0,
+  tint,
 }: {
   height: number;
   level?: number;
@@ -72,8 +73,20 @@ export function ClayPot({
   wobble?: number;
   /** Lifts the surface out of the pot's shadow (milk reads grey without it). */
   glow?: number;
+  /** Multiplies the clay texture: calms the terracotta under warm shelf light. */
+  tint?: string;
 }) {
   const { scene, inside } = useClayPot();
+  useMemo(() => {
+    if (!tint) return;
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const m = (mesh.material as THREE.MeshStandardMaterial).clone();
+      m.color.set(tint);
+      mesh.material = m;
+    });
+  }, [scene, tint]);
   const k = height / POT_HEIGHT_M;
   const disc = useRef<THREE.Mesh>(null);
   const shown = useRef(level);
