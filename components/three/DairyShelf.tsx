@@ -268,6 +268,7 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
   const key = useRef<THREE.SpotLight>(null);
   const amb = useRef<THREE.AmbientLight>(null);
   const fog = useMemo(() => new THREE.Fog('#efe4cf', 20, 40), []);
+  const par = useRef({ x: 0, y: 0 });
   useEffect(() => {
     scene.fog = fog;
   }, [scene, fog]);
@@ -281,7 +282,7 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
     const f = frame?.current ?? (compact ? { x0: 0.04, x1: 0.96, y0: 0.22, y1: 0.8 } : { x0: 0.4, x1: 0.97, y0: 0.12, y1: 0.86 });
     const aspect = size.width / Math.max(1, size.height);
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const margin = 1.04;
+    const margin = 1.06;
     const w = (RACK_BOX.x1 - RACK_BOX.x0) * margin;
     const h = (RACK_BOX.y1 - RACK_BOX.y0) * margin;
     // Distance at which the rack's width / height fills the free width / height.
@@ -296,12 +297,12 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
     // Put the rack's centre at the centre of the free area (screen y grows downwards).
     const x = cx - ((f.x0 + f.x1) / 2 - 0.5) * Wv;
     const y = cy + ((f.y0 + f.y1) / 2 - 0.5) * Hv;
-    const mx = state.pointer.x * 0.12;
-    const my = state.pointer.y * 0.08;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, x + mx, 4, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, y + my, 4, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, d, 4, dt);
-    look.set(camera.position.x - mx, camera.position.y - my, 0);
+    // The fit itself is applied directly (never lagging behind, so the rack can't drift out of frame
+    // on a fast scroll); only the small pointer drift is eased.
+    par.current.x = THREE.MathUtils.damp(par.current.x, state.pointer.x * 0.06, 4, dt);
+    par.current.y = THREE.MathUtils.damp(par.current.y, state.pointer.y * 0.04, 4, dt);
+    camera.position.set(x + par.current.x, y + par.current.y, d);
+    look.set(x, y, 0);
     camera.lookAt(look);
     fog.near = camera.position.z + 2;
     fog.far = camera.position.z + 22;

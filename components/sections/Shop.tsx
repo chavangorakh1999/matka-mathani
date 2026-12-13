@@ -67,7 +67,11 @@ export function Shop() {
         return el.getBoundingClientRect();
       };
       const head = r('.shelf-head');
-      const list = r('.shelf-list');
+      // The list's own box spans its max-width; what covers the stage is its buttons.
+      const buttons = [...stage.querySelectorAll<HTMLElement>('.shelf-list button')].map((b) => b.getBoundingClientRect());
+      const list = buttons.length
+        ? ({ right: Math.max(...buttons.map((b) => b.right)), top: Math.min(...buttons.map((b) => b.top)) } as DOMRect)
+        : r('.shelf-list');
       const passing = r('.shelf-passing');
       const gap = 16;
       if (window.matchMedia('(max-width: 767px)').matches) {
@@ -78,7 +82,7 @@ export function Shop() {
       } else {
         const left = Math.max(head ? head.right : 0, list ? list.right : 0) - S.left + gap * 2;
         const bottom = passing ? passing.top - S.top - gap : S.height - 24;
-        frame.current = { x0: left / S.width, x1: 0.985, y0: 84 / S.height, y1: bottom / S.height };
+        frame.current = { x0: left / S.width, x1: 0.975, y0: 84 / S.height, y1: bottom / S.height };
         setFrameBox(frame.current);
       }
     };
