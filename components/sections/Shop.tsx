@@ -3,6 +3,7 @@
 import { ThreeGuard } from '../three/ThreeGuard';
 import { flyToBasket } from '@/lib/basket-fly';
 import { mountEarly } from '@/lib/model-queue';
+import type { ShelfFrame } from '../three/DairyShelf';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
@@ -36,6 +37,41 @@ export function Shop() {
   const [compact, setCompact] = useState(false);
   const { add, open } = useBasket();
   const [mount3d, setMount3d] = useState(false);
+  // The free part of the stage, measured from the text on top of it: the 3D camera fits the whole
+  // rack inside it, so the rack is never cut off or covered.
+  const frame = useRef<ShelfFrame>({ x0: 0.4, x1: 0.97, y0: 0.12, y1: 0.86 });
+  useEffect(() => {
+    const measure = () => {
+      const stage = sectionRef.current?.querySelector<HTMLElement>('.shelf-stage');
+      if (!stage) return;
+      const S = stage.getBoundingClientRect();
+      const r = (sel: string) => {
+        const el = stage.querySelector<HTMLElement>(sel);
+        if (!el || getComputedStyle(el).display === 'none') return null;
+        return el.getBoundingClientRect();
+      };
+      const head = r('.shelf-head');
+      const list = r('.shelf-list');
+      const passing = r('.shelf-passing');
+      const gap = 16;
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        const top = head ? head.bottom - S.top + gap : S.height * 0.22;
+        const bottom = list ? list.top - S.top - gap : S.height * 0.8;
+        frame.current = { x0: 0.03, x1: 0.97, y0: top / S.height, y1: bottom / S.height };
+      } else {
+        const left = Math.max(head ? head.right : 0, list ? list.right : 0) - S.left + gap * 2;
+        const bottom = passing ? passing.top - S.top - gap : S.height - 24;
+        frame.current = { x0: left / S.width, x1: 0.985, y0: 84 / S.height, y1: bottom / S.height };
+      }
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    const t = window.setTimeout(measure, 800); // after fonts settle
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.clearTimeout(t);
+    };
+  }, []);
   const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
@@ -120,7 +156,7 @@ export function Shop() {
         <div className="shelf-canvas">
           {mount3d ? (
             <ThreeGuard fallback={<div className="shelf-fallback" aria-hidden="true" />}>
-              <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} />
+              <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} frame={frame} />
             </ThreeGuard>
           ) : (
             <div className="shelf-fallback" aria-hidden="true" />

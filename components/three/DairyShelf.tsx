@@ -50,6 +50,8 @@ export type ShelfProps = {
   compact: boolean;
   /** False while the section is off screen: the scene stops drawing. */
   active?: boolean;
+  /** The free area of the canvas, measured from the page's text (Shop.tsx). */
+  frame?: MutableRefObject<ShelfFrame>;
 };
 
 // Floor level: the bottom of the rack model when its shelves sit at SHELF_Y.
@@ -119,16 +121,16 @@ function Rack() {
     <group>
       {/* Back wall: lime-washed mud with a painted border */}
       <mesh position={[0, 1.6, -1.2]} receiveShadow>
-        <planeGeometry args={[30, 12]} />
+        <planeGeometry args={[90, 40]} />
         <meshStandardMaterial color="#e8dcc3" roughness={1} />
       </mesh>
       <mesh position={[0, FLOOR_Y + 0.5, -1.19]}>
-        <planeGeometry args={[30, 0.08]} />
+        <planeGeometry args={[90, 0.08]} />
         <meshStandardMaterial color="#b5653a" roughness={1} />
       </mesh>
       {/* Floor */}
-      <mesh position={[0, FLOOR_Y, 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[30, 12]} />
+      <mesh position={[0, FLOOR_Y, 10]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[90, 24]} />
         <meshStandardMaterial color="#cdb894" roughness={1} />
       </mesh>
       <Suspense fallback={<ShelvesInCode />}>
@@ -250,58 +252,77 @@ function ShelfItem({
   );
 }
 
-function Rig({ progress, selected, onPassing, compact, dim }: { progress: MutableRefObject<number>; selected: string | null; onPassing?: (id: string) => void; compact: boolean; dim: MutableRefObject<number> }) {
-  const { camera, scene } = useThree();
+// The rack's extent in the scene (rack model: 10.3 wide, its feet on the floor, about 5.8 tall).
+const RACK_BOX = { x0: -5.2, x1: 5.2, y0: FLOOR_Y, y1: FLOOR_Y + 5.85 };
+const FOV = 34;
+
+/** The part of the canvas left free by the text (fractions of its width and height, from the top left). */
+export type ShelfFrame = { x0: number; x1: number; y0: number; y1: number };
+
+function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress: MutableRefObject<number>; selected: string | null; onPassing?: (id: string) => void; compact: boolean; dim: MutableRefObject<number>; frame?: MutableRefObject<ShelfFrame> }) {
+  const { camera, scene, size } = useThree();
   const look = useMemo(() => new THREE.Vector3(), []);
   const lastPassing = useRef('');
   const key = useRef<THREE.SpotLight>(null);
   const amb = useRef<THREE.AmbientLight>(null);
+  const fog = useMemo(() => new THREE.Fog('#efe4cf', 20, 40), []);
   useEffect(() => {
-    scene.fog = new THREE.Fog('#efe4cf', 9, 26);
-  }, [scene]);
+    scene.fog = fog;
+  }, [scene, fog]);
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30);
     const p = progress.current;
-    // Wide establishing shot while products drop in, then travel along the shelves left to right.
-    const travel = easeInOut(seg(p, 0.42, 0.96));
-    const intro = easeInOut(seg(p, 0.3, 0.45));
-    const wideZ = compact ? 15 : 11.5;
-    const nearZ = compact ? 9.6 : 8.4;
-    // On desktop the text column covers the left third, so the camera sits left of the rack's centre.
-    const offset = compact ? 0 : -2.2;
-    const x = THREE.MathUtils.lerp(offset, THREE.MathUtils.lerp(-3.1, 3.1, travel) + offset * 0.7, intro);
-    const y = THREE.MathUtils.lerp(1.7, 1.25 + Math.sin(travel * Math.PI * 2) * 0.5, intro);
-    const z = THREE.MathUtils.lerp(wideZ, nearZ, intro);
-    const mx = state.pointer.x * 0.25;
-    const my = state.pointer.y * 0.15;
+    // The whole rack always stays in frame (it is the point of the section): the camera is placed so
+    // the rack fits inside the part of the canvas the text leaves free, with a margin. Scrolling only
+    // eases it a little closer and moves a warm light along the products, one after another.
+    const f = frame?.current ?? (compact ? { x0: 0.04, x1: 0.96, y0: 0.22, y1: 0.8 } : { x0: 0.4, x1: 0.97, y0: 0.12, y1: 0.86 });
+    const aspect = size.width / Math.max(1, size.height);
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const margin = 1.04;
+    const w = (RACK_BOX.x1 - RACK_BOX.x0) * margin;
+    const h = (RACK_BOX.y1 - RACK_BOX.y0) * margin;
+    // Distance at which the rack's width / height fills the free width / height.
+    const dW = w / (2 * tan * aspect * Math.max(0.2, f.x1 - f.x0));
+    const dH = h / (2 * tan * Math.max(0.2, f.y1 - f.y0));
+    const settle = easeInOut(seg(p, 0.1, 0.6));
+    const d = Math.max(dW, dH) * THREE.MathUtils.lerp(1.06, 1, settle);
+    const Hv = 2 * d * tan;
+    const Wv = Hv * aspect;
+    const cx = (RACK_BOX.x0 + RACK_BOX.x1) / 2;
+    const cy = (RACK_BOX.y0 + RACK_BOX.y1) / 2;
+    // Put the rack's centre at the centre of the free area (screen y grows downwards).
+    const x = cx - ((f.x0 + f.x1) / 2 - 0.5) * Wv;
+    const y = cy + ((f.y0 + f.y1) / 2 - 0.5) * Hv;
+    const mx = state.pointer.x * 0.12;
+    const my = state.pointer.y * 0.08;
     camera.position.x = THREE.MathUtils.damp(camera.position.x, x + mx, 4, dt);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, y + my, 4, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, z, 4, dt);
-    look.set(camera.position.x + (compact ? 0 : 0.4), 1.15, 0);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, d, 4, dt);
+    look.set(camera.position.x - mx, camera.position.y - my, 0);
     camera.lookAt(look);
+    fog.near = camera.position.z + 2;
+    fog.far = camera.position.z + 22;
+
+    // The product in the light: one after another as the section scrolls.
+    const travel = seg(p, 0.42, 0.96);
+    const idx = Math.min(SLOTS.length - 1, Math.floor(travel * SLOTS.length));
+    const lit = SLOTS[idx];
 
     // Rack dims while a product is held at the front.
     dim.current = THREE.MathUtils.damp(dim.current, selected ? 1 : 0, 4, dt);
     if (amb.current) amb.current.intensity = 0.55 - dim.current * 0.35;
     if (key.current) {
-      key.current.position.set(camera.position.x - 2, 6, 5);
-      key.current.target.position.set(camera.position.x, 1, 0);
+      // The warm key light drifts to the product in turn.
+      const kx = THREE.MathUtils.damp(key.current.target.position.x, lit[0], 3, dt);
+      const ky = THREE.MathUtils.damp(key.current.target.position.y, lit[1] + 0.6, 3, dt);
+      key.current.position.set(kx - 2, ky + 5, 6);
+      key.current.target.position.set(kx, ky, 0);
       key.current.target.updateMatrixWorld();
     }
 
-    if (onPassing && intro > 0.5) {
-      // The product nearest to where the camera is looking.
-      let best = 0;
-      let bestD = Infinity;
-      SLOTS.forEach(([sx, sy], k) => {
-        const d = Math.hypot(sx - look.x, (sy + 0.8 - camera.position.y) * 1.4);
-        if (d < bestD) {
-          bestD = d;
-          best = k;
-        }
-      });
-      const id = ORDER[best];
+    if (onPassing && p > 0.42) {
+      const id = ORDER[idx];
       if (id && id !== lastPassing.current) {
         lastPassing.current = id;
         onPassing(id);
@@ -312,7 +333,7 @@ function Rig({ progress, selected, onPassing, compact, dim }: { progress: Mutabl
   return (
     <>
       <ambientLight ref={amb} intensity={0.55} />
-      <spotLight ref={key} intensity={60} angle={0.75} penumbra={0.8} color="#ffe2b8" castShadow shadow-mapSize={[1024, 1024]} />
+      <spotLight ref={key} intensity={70} angle={0.55} penumbra={0.8} color="#ffe2b8" castShadow shadow-mapSize={[1024, 1024]} />
       <directionalLight position={[-6, 4, 6]} intensity={0.9} color="#ffd9a8" />
     </>
   );
@@ -324,15 +345,15 @@ function ModelsReady() {
   return <Warmup />;
 }
 
-export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true }: ShelfProps) {
+export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true, frame }: ShelfProps) {
   const splash = useRef<SplashApi | null>(null);
   const dim = useRef(0);
   const items = ORDER.map((id) => catalog.find((p) => p.id === id)!);
 
   return (
-    <Canvas shadows frameloop={active ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 1.7, 11.5], fov: 34 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onPointerMissed={() => undefined}>
+    <Canvas shadows frameloop={active ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 2.2, 20], fov: FOV }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onPointerMissed={() => undefined}>
       <color attach="background" args={['#efe4cf']} />
-      <Rig progress={progress} selected={selected} onPassing={onPassing} compact={compact} dim={dim} />
+      <Rig progress={progress} selected={selected} onPassing={onPassing} compact={compact} dim={dim} frame={frame} />
       <Rack />
       {items.map((p, i) => (
         <ShelfItem
