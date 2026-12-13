@@ -1,7 +1,7 @@
 'use client';
 
 import { flyToBasket } from '@/lib/basket-fly';
-import { afterLoadingScreen } from '@/lib/model-queue';
+import { mountEarly } from '@/lib/model-queue';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
@@ -38,14 +38,9 @@ export function Shop() {
   const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
-    let io: IntersectionObserver | null = null;
-    afterLoadingScreen(() => {
-      const el = sectionRef.current;
-      if (!el) return;
-      io = new IntersectionObserver(([e]) => e.isIntersecting && setMount3d(true), { rootMargin: '250% 0px' });
-      io.observe(el);
-    });
-    return () => io?.disconnect();
+    // The scene mounts (and warms up off screen) in the first idle moment after the models have
+    // downloaded, well before the visitor reaches it, so its setup never lands mid-scroll.
+    return mountEarly(sectionRef.current, () => setMount3d(true));
   }, []);
 
   // The 3D shelf draws only while the section is on screen.

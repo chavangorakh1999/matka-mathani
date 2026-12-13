@@ -8,6 +8,21 @@
 //    the browser cache.
 
 export const LOADING_DONE = 'mm:loading-done';
+export const MODELS_READY = 'mm:models-ready';
+
+type WM = Window & { __mmModelsReady?: boolean };
+
+export function markModelsReady() {
+  (window as WM).__mmModelsReady = true;
+  window.dispatchEvent(new Event(MODELS_READY));
+}
+
+/** Runs fn once the background model downloads are done (or at once if they already are). */
+export function afterModelsReady(fn: () => void) {
+  if (typeof window === 'undefined') return;
+  if ((window as WM).__mmModelsReady) fn();
+  else window.addEventListener(MODELS_READY, fn, { once: true });
+}
 
 type W = Window & { __mmLoadingDone?: boolean };
 
@@ -35,3 +50,40 @@ export const MODEL_ORDER = [
   '/models/wicker-basket.glb', // add to basket
   '/models/gauri.glb', // the closing band
 ];
+
+/**
+ * Calls `mount` in the first idle moment after the models have downloaded, or as soon as `el` comes
+ * within `margin` of the viewport, whichever is first. 3D scenes use it to set up (and warm up) off
+ * screen long before the visitor reaches them. Returns a cleanup.
+ */
+export function mountEarly(el: Element | null, mount: () => void, margin = '150% 0px') {
+  if (typeof window === 'undefined') return () => {};
+  let done = false;
+  let io: IntersectionObserver | null = null;
+  let idle = 0;
+  const go = () => {
+    if (done) return;
+    done = true;
+    io?.disconnect();
+    mount();
+  };
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  afterLoadingScreen(() => {
+    if (done || !el) return;
+    io = new IntersectionObserver(([e]) => e.isIntersecting && go(), { rootMargin: margin });
+    io.observe(el);
+  });
+  afterModelsReady(() => {
+    if (done) return;
+    idle = w.requestIdleCallback ? w.requestIdleCallback(go, { timeout: 4000 }) : window.setTimeout(go, 500);
+  });
+  return () => {
+    done = true;
+    io?.disconnect();
+    if (w.cancelIdleCallback) w.cancelIdleCallback(idle);
+    else window.clearTimeout(idle);
+  };
+}

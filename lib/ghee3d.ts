@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { afterLoadingScreen } from './model-queue';
+import { warmScene } from './warm-scene';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -200,6 +201,7 @@ export class GheePour {
       this.ladlePivot.add(holder, this.bowlGhee);
       this.ladle = holder;
       this.ready += 1;
+      warmScene(renderer, this.scene, this.camera); // compile and upload now, not mid-scroll
     }));
     afterLoadingScreen(() => loader.load(JAR_URL, (gltf) => {
       let src: THREE.Mesh | null = null;
@@ -244,6 +246,7 @@ export class GheePour {
       this.jar.add(this.body);
       // The model's ghee fills the jar wall to wall.
       this.surface.scale.setScalar(1.06);
+      warmScene(renderer, this.scene, this.camera);
     }));
 
     // The stream is built every frame as a tube along a falling arc (like the milk pour): it starts

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useLoadProgress } from './LoadProgress';
-import { markLoadingDone, MODEL_ORDER } from '@/lib/model-queue';
+import { markLoadingDone, markModelsReady, MODEL_ORDER } from '@/lib/model-queue';
 
 const idle = () =>
   new Promise<void>((resolve) => {
@@ -22,7 +22,10 @@ export function ModelPrefetch() {
     if (!done) return;
     markLoadingDone();
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
+    if (conn?.saveData) {
+      markModelsReady();
+      return;
+    }
     let cancelled = false;
     (async () => {
       await idle();
@@ -36,6 +39,7 @@ export function ModelPrefetch() {
         }
       }
       if (cancelled) return;
+      markModelsReady();
       // The scenes' code; their useGLTF.preload calls parse the models from the cache.
       await Promise.allSettled([
         import('./three/DairyShelf'),

@@ -1,8 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { Suspense, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Warmup } from './Warmup';
+import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
 // Gauri in the closing band: the cow from the story, standing in the evening, turning a little
@@ -41,33 +42,46 @@ function Gauri() {
   return <primitive object={holder} />;
 }
 
-/** She only breathes and turns: 30 frames a second is plenty, so the scene draws on demand at 30 fps. */
-function Ticker({ fps = 30 }: { fps?: number }) {
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    const id = window.setInterval(() => invalidate(), 1000 / fps);
-    return () => window.clearInterval(id);
-  }, [invalidate, fps]);
-  return null;
+/** A soft oval shadow under her: one textured plane, instead of a contact-shadow render pass. */
+function GroundShadow() {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(0, 8, 20, 0.55)');
+    grad.addColorStop(0.55, 'rgba(0, 8, 20, 0.22)');
+    grad.addColorStop(1, 'rgba(0, 8, 20, 0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} scale={[2.2, 1.1, 1]}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} />
+    </mesh>
+  );
 }
 
 export default function GauriScene({ active = true }: { active?: boolean }) {
+  // Warmed up (shaders, textures) before she is drawn; then she draws every frame while on screen.
+  const [warm, setWarm] = useState(false);
   return (
-    <Canvas frameloop={active ? 'demand' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 1.0, 3.6], fov: 30 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
+    <Canvas frameloop={active && warm ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 1.0, 3.6], fov: 30 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
       {/* Evening: a cool moon key and a warm lantern from the side */}
       <ambientLight intensity={0.35} color="#c9d6ff" />
       <directionalLight position={[3, 4, 3]} intensity={1.4} color="#cfdcff" />
       <pointLight position={[-2.2, 1.2, 1.6]} intensity={6} distance={6} color="#ffb766" />
-      {active && <Ticker />}
-      <Environment resolution={128}>
+      <Environment resolution={64}>
         <Lightformer form="rect" intensity={1.4} color="#ffd0a0" position={[-4, 2, 2]} scale={[3, 4, 1]} />
         <Lightformer form="rect" intensity={0.8} color="#bccdff" position={[4, 3, 2]} scale={[3, 4, 1]} />
       </Environment>
       <group position={[0, -0.55, 0]}>
         <Suspense fallback={null}>
           <Gauri />
-          {/* Rendered for the first frames only: she turns and breathes in place. */}
-          <ContactShadows frames={20} position={[0, 0.001, 0]} opacity={0.45} scale={4} blur={2.4} far={1.5} color="#000814" />
+          <Warmup onWarm={() => setWarm(true)} />
+          <GroundShadow />
         </Suspense>
       </group>
     </Canvas>

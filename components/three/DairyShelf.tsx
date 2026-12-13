@@ -5,7 +5,8 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { catalog, type Product, type Variant } from '@/lib/catalog';
-import { DairyModel } from './DairyModels';
+import { DairyModel, PACK_MODEL_URLS } from './DairyModels';
+import { Warmup } from './Warmup';
 import { Splashes, type SplashApi } from './Splashes';
 
 // The dairy shelf in WebGL. As the section scrolls in, each product drops onto its slot on a wooden
@@ -317,6 +318,12 @@ function Rig({ progress, selected, onPassing, compact, dim }: { progress: Mutabl
   );
 }
 
+/** Waits for every model on the shelf, then warms the scene up (shaders, textures) before it is seen. */
+function ModelsReady() {
+  useGLTF(['/models/rack.glb', ...PACK_MODEL_URLS]);
+  return <Warmup />;
+}
+
 export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true }: ShelfProps) {
   const splash = useRef<SplashApi | null>(null);
   const dim = useRef(0);
@@ -342,6 +349,9 @@ export default function DairyShelf({ progress, selected, variant, onPick, onPass
         />
       ))}
       <Splashes ref={splash} />
+      <Suspense fallback={null}>
+        <ModelsReady />
+      </Suspense>
       <Environment resolution={128}>
         <Lightformer form="rect" intensity={2.6} color="#ffd9a8" position={[-5, 3, 3]} scale={[4, 6, 1]} />
         <Lightformer form="rect" intensity={1} color="#fff4e6" position={[5, 2, 4]} scale={[3, 4, 1]} />

@@ -4,7 +4,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { DairyModel } from './DairyModels';
+import { DairyModel, PACK_MODEL_URLS } from './DairyModels';
+import { Warmup } from './Warmup';
 import { FLY, LANDED, type FlyDetail } from '@/lib/basket-fly';
 
 // Add to basket: the wicker basket drops out of the header button, a small copy of the pack arcs from
@@ -157,6 +158,7 @@ function Scene({ f, onDone }: { f: Flight; onDone: () => void }) {
 
 export default function BasketFlight() {
   const [flight, setFlight] = useState<Flight | null>(null);
+  const [warm, setWarm] = useState(false);
   const n = useRef(0);
 
   useEffect(() => {
@@ -175,10 +177,12 @@ export default function BasketFlight() {
     return () => window.removeEventListener(FLY, onFly);
   }, []);
 
-  if (!flight) return null;
+  // The canvas stays mounted and idle (frameloop 'never') between flights, so a flight never pays for
+  // creating a WebGL context, compiling shaders or uploading textures: all of that is done once, off
+  // screen, by Warmup on the basket and every pack, which are then removed.
   return (
-    <div className="basket-flight" aria-hidden="true">
-      <Canvas orthographic dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 0] }}>
+    <div className={`basket-flight${flight ? '' : ' is-idle'}`} aria-hidden="true">
+      <Canvas frameloop={flight ? 'always' : 'never'} orthographic dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 0] }}>
         <PixelCamera />
         <ambientLight intensity={0.5} />
         <directionalLight position={[-300, 600, 800]} intensity={1.6} color="#fff1dc" />
@@ -186,11 +190,32 @@ export default function BasketFlight() {
           <Lightformer form="rect" intensity={2.2} color="#ffd9a8" position={[-5, 3, 3]} scale={[4, 6, 1]} />
           <Lightformer form="rect" intensity={1} color="#fff4e6" position={[5, 2, 4]} scale={[3, 4, 1]} />
         </Environment>
-        <Suspense fallback={null}>
-          <Scene key={flight.id} f={flight} onDone={() => setFlight(null)} />
-        </Suspense>
+        {!warm && (
+          <Suspense fallback={null}>
+            <WarmPieces onWarm={() => setWarm(true)} />
+          </Suspense>
+        )}
+        <Suspense fallback={null}>{flight && <Scene key={flight.id} f={flight} onDone={() => setFlight(null)} />}</Suspense>
       </Canvas>
     </div>
+  );
+}
+
+/**
+ * The basket and one pack, far off to the side, mounted only until they are compiled and uploaded.
+ * The packs share the same standard-material shaders, so warming one covers them; each pack's own
+ * texture uploads in a few milliseconds on its first flight. (Uploading every pack here would hold a
+ * second copy of all their textures on the GPU.)
+ */
+function WarmPieces({ onWarm }: { onWarm: () => void }) {
+  const gltf = useGLTF(URL);
+  useGLTF(PACK_MODEL_URLS[0]);
+  return (
+    <group position={[-100000, 0, 0]}>
+      <primitive object={gltf.scene.clone(true)} />
+      <DairyModel kind="bottle" />
+      <Warmup onWarm={onWarm} />
+    </group>
   );
 }
 

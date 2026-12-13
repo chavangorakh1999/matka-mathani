@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { afterLoadingScreen } from './model-queue';
+import { warmScene } from './warm-scene';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -197,6 +198,7 @@ export class MilkPour {
       this.bucket = model;
       this.pivot.add(model);
       this.loaded = true;
+      warmScene(renderer, this.scene, this.camera); // compile and upload now, not on the pour's first frame
     }));
   }
 

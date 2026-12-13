@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { ClayPot, useRimRadius } from './ClayPot';
+import { Warmup } from './Warmup';
 
 // The loading screen in 3D: seen from a little above, the clay handi turns slowly while a thin stream
 // of milk fills it in step with chapter 1's frames loading. At 100% the stream breaks off and the
@@ -13,11 +14,6 @@ import { ClayPot, useRimRadius } from './ClayPot';
 const LID_URL = '/models/clay-handi-lid.glb';
 const POT_H = 1; // pot height in scene units
 const FILL = 0.86; // how full the pot gets at 100%
-
-function Ready({ onReady }: { onReady: () => void }) {
-  useEffect(() => onReady(), [onReady]);
-  return null;
-}
 
 const bounce = (x: number) => {
   const n = 7.5625;
@@ -99,17 +95,24 @@ function Scene({ progress, done }: { progress: number; done: boolean }) {
 }
 
 export default function PreloaderPot({ progress, done, onReady }: { progress: number; done: boolean; onReady: () => void }) {
+  // Nothing is drawn until shaders are compiled and textures uploaded (Warmup); then the pot appears
+  // and turns without a first-frame stall.
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => {
+    setWarm(true);
+    onReady();
+  }, [onReady]);
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 2.05, 2.05], fov: 34 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
+    <Canvas frameloop={warm ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 2.05, 2.05], fov: 34 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
       <ambientLight intensity={0.45} />
       <directionalLight position={[-3, 4, 3]} intensity={1.6} color="#ffe2b8" />
-      <Environment resolution={128}>
+      <Environment resolution={64}>
         <Lightformer form="rect" intensity={2.2} color="#ffd9a8" position={[-4, 3, 3]} scale={[3, 5, 1]} />
         <Lightformer form="rect" intensity={0.9} color="#fff4e6" position={[4, 2, 3]} scale={[2, 4, 1]} />
       </Environment>
       <Suspense fallback={null}>
         <Scene progress={progress} done={done} />
-        <Ready onReady={onReady} />
+        <Warmup onWarm={onWarm} />
       </Suspense>
     </Canvas>
   );

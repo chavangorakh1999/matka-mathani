@@ -563,3 +563,6 @@ function ProceduralModel({ kind }: { kind: ModelKind }) {
 }
 
 for (const spec of Object.values(GLB)) if (spec) useGLTF.preload(spec.url);
+
+/** Every model file the packs use (the dahi matka's clay handi included). */
+export const PACK_MODEL_URLS = [...Object.values(GLB).map((s) => s!.url), '/models/clay-handi.glb'];
