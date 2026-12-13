@@ -7,6 +7,7 @@
 // memory stays at a handful of 1280x720 textures however long the story is.
 
 import * as THREE from 'three';
+import { FrameStore } from './frame-store';
 import { MilkPour } from './pour3d';
 import { GheePour } from './ghee3d';
 
@@ -50,7 +51,6 @@ export type GLView = {
   ghee?: { t: number; veil: number };
 };
 
-const pad = (n: number) => String(n).padStart(3, '0');
 
 const vertex = /* glsl */ `
 varying vec2 vUv;
@@ -174,14 +174,14 @@ void main() {
 }
 `;
 
-type Slot = { tex: THREE.Texture; src: HTMLImageElement | null };
+type Slot = { tex: THREE.Texture; src: ImageBitmap | null };
 
 export class StoryGL {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private material: THREE.ShaderMaterial;
-  private images: (HTMLImageElement | undefined)[][];
+  private frames: FrameStore;
   private slots: Slot[];
   private view: GLView = { a: 0, b: 0, mix: 0, frameA: 0, frameB: 0, driftA: 0, driftB: 0 };
   private mouse = new THREE.Vector2();
@@ -194,7 +194,6 @@ export class StoryGL {
   private looping = false;
   private start = performance.now();
   private cancelled = false;
-  private requested = new Set<number>();
   private blank: THREE.DataTexture;
   private pour: MilkPour | null = null;
   private ghee: GheePour | null = null;
@@ -224,10 +223,13 @@ export class StoryGL {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.autoClear = false;
-    this.images = chapters.map((c) => new Array(c.count));
+    this.frames = new FrameStore(chapters, (ch) => {
+      if (ch === this.view.a || ch === this.view.b) this.dirty = true;
+    });
     this.slots = Array.from({ length: 4 }, () => {
       const tex = new THREE.Texture();
       tex.generateMipmaps = true;
+      tex.flipY = false; // ImageBitmaps arrive already flipped (FrameStore)
       tex.minFilter = THREE.LinearMipmapLinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.colorSpace = THREE.NoColorSpace;
@@ -262,36 +264,9 @@ export class StoryGL {
     this.resize();
   }
 
-  /** Loads a chapter's frames (frame 1 first so something shows at once). */
-  async load(index: number, onProgress: (loaded: number, total: number) => void = () => {}) {
-    if (this.requested.has(index)) return;
-    this.requested.add(index);
-    const ch = this.chapters[index];
-    let loaded = 0;
-    const one = (i: number) =>
-      new Promise<void>((resolve) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          if (!this.cancelled) this.images[index][i] = img;
-          if (this.view && (index === this.view.a || index === this.view.b)) this.dirty = true;
-          loaded += 1;
-          onProgress(loaded, ch.count);
-          resolve();
-        };
-        img.onerror = () => {
-          loaded += 1;
-          onProgress(loaded, ch.count);
-          resolve();
-        };
-        img.src = ch.pattern.replace('{n}', pad(i + 1));
-      });
-    await one(0);
-    const rest = Array.from({ length: ch.count - 1 }, (_, k) => k + 1);
-    const batch = 8;
-    for (let k = 0; k < rest.length && !this.cancelled; k += batch) {
-      await Promise.all(rest.slice(k, k + batch).map(one));
-    }
+  /** Queues a chapter's frames; resolves when its first, coarse pass is in (see FrameStore). */
+  load(index: number, onProgress: (loaded: number, total: number) => void = () => {}) {
+    return this.frames.load(index, onProgress);
   }
 
   resize() {
@@ -339,17 +314,8 @@ export class StoryGL {
     if (this.active) this.schedule();
   }
 
-  private image(ch: number, index: number) {
-    const list = this.images[ch];
-    const n = list.length;
-    const i = Math.max(0, Math.min(n - 1, index));
-    let img = list[i];
-    for (let d = 1; !img && d < n; d++) img = list[i - d] ?? list[i + d];
-    return img ?? null;
-  }
-
   /** Points a slot at an image; with no image yet, the slot shows the stage colour, never another chapter. */
-  private bind(slot: Slot, img: HTMLImageElement | null, uniform: { value: THREE.Texture }) {
+  private bind(slot: Slot, img: ImageBitmap | null, uniform: { value: THREE.Texture }) {
     if (!img) {
       uniform.value = this.blank;
       slot.src = null;
@@ -357,13 +323,17 @@ export class StoryGL {
     }
     uniform.value = slot.tex;
     if (slot.src === img) return;
+    // GPU storage is allocated at the first upload's size; a frame of another size (phones mix the
+    // 720x1280 chapter 1 set with 406x720 crops) needs fresh storage, or it lands in a corner.
+    const prev = slot.tex.image as ImageBitmap | null | undefined;
+    if (prev && (prev.width !== img.width || prev.height !== img.height)) slot.tex.dispose();
     slot.src = img;
     slot.tex.image = img;
     slot.tex.needsUpdate = true;
   }
 
   /** Screen (0..1) to image-uv and to box-uv affine maps, matching the CSS scene box and cover fit. */
-  private maps(ch: number, drift: number, img: HTMLImageElement | null) {
+  private maps(ch: number, drift: number, img: ImageBitmap | null) {
     const { boxAspect, focusX } = this.chapters[ch];
     const W = this.canvas.clientWidth || window.innerWidth;
     const H = this.canvas.clientHeight || window.innerHeight;
@@ -374,8 +344,8 @@ export class StoryGL {
     // Push-in around 50% / 55% of the box, as the CSS transform-origin.
     const ox = boxL + boxW * 0.5;
     const oy = boxH * 0.55;
-    const iw = img?.naturalWidth || 16;
-    const ih = img?.naturalHeight || 9;
+    const iw = img?.width || this.frames.frameSize.w;
+    const ih = img?.height || this.frames.frameSize.h;
     const fit = Math.max(boxW / iw, boxH / ih);
     const dw = iw * fit;
     const dh = ih * fit;
@@ -405,11 +375,13 @@ export class StoryGL {
 
     const side = (ch: number, frame: number, drift: number, s0: Slot, s1: Slot, t0: string, t1: string, blendU: string, mapU: string, boxU: string) => {
       // A chapter that is on screen before its turn in the queue (a jump via the nav) loads now.
-      if (!this.requested.has(ch)) void this.load(ch);
+      this.frames.load(ch, undefined, true);
       const i = Math.floor(frame);
       const f = frame - i;
-      const img0 = this.image(ch, i);
-      const img1 = f > 0.03 ? this.image(ch, i + 1) : img0;
+      const exact0 = this.frames.exact(ch, i);
+      const img0 = exact0 ?? this.frames.frame(ch, frame);
+      // Blend into the next frame only when both neighbours are decoded.
+      const img1 = f > 0.03 && exact0 ? this.frames.exact(ch, i + 1) : img0;
       this.bind(s0, img0, u[t0] as { value: THREE.Texture });
       this.bind(s1, img1 ?? img0, u[t1] as { value: THREE.Texture });
       u[blendU].value = img1 && img1 !== img0 ? f : 0;
@@ -417,6 +389,7 @@ export class StoryGL {
       (u[mapU].value as THREE.Vector4).set(map[0], map[1], map[2], map[3]);
       (u[boxU].value as THREE.Vector4).set(box[0], box[1], box[2], box[3]);
     };
+    this.frames.want(v.b !== v.a ? [{ ch: v.a, frame: v.frameA }, { ch: v.b, frame: v.frameB }] : [{ ch: v.a, frame: v.frameA }]);
     side(v.a, v.frameA, v.driftA, this.slots[0], this.slots[1], 'uA0', 'uA1', 'uABlend', 'uAMap', 'uABox');
     if (v.b !== v.a) side(v.b, v.frameB, v.driftB, this.slots[2], this.slots[3], 'uB0', 'uB1', 'uBBlend', 'uBMap', 'uBBox');
     else {
@@ -446,7 +419,7 @@ export class StoryGL {
       const W = this.canvas.clientWidth || window.innerWidth;
       const H = this.canvas.clientHeight || window.innerHeight;
       const drift = ch === v.a ? v.driftA : v.driftB;
-      const { box } = this.maps(ch, drift, this.image(ch, 0));
+      const { box } = this.maps(ch, drift, this.frames.frame(ch, 0));
       // box uv = screen uv * box.xy + box.zw, so screen uv = (box uv - box.zw) / box.xy
       const target = {
         x: ((cfg.mouth[0] - box[2]) / box[0]) * W,
@@ -471,6 +444,7 @@ export class StoryGL {
 
   destroy() {
     this.cancelled = true;
+    this.frames.destroy();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('pointermove', this.onPointer);
     this.slots.forEach((s) => s.tex.dispose());

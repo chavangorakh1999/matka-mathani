@@ -38,7 +38,7 @@ const chapters: StoryChapter[] = [
     transition: 'fade',
     field: 'milk',
     // No vertical video yet: phones crop the desktop frames around the milker and the calf.
-    frames: { desktop: '/frames/ch2-desktop/frame_{n}.webp', count: 161, mobileFocusX: 0.72 },
+    frames: { desktop: '/frames/ch2-desktop/frame_{n}.webp', mobile: '/frames/ch2-mobile/frame_{n}.webp', count: 161, mobileFocusX: 0.72 },
     ghostWord: 'Doodh',
     eyebrow: 'Chapter 02 · The milking',
     titleLines: ['Pehle bachhde'],
@@ -60,7 +60,7 @@ const chapters: StoryChapter[] = [
     seam: 1.5,
     field: 'clay',
     // Gemini video, 1280x720. No vertical version yet: phones crop around the pot.
-    frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
+    frames: { desktop: '/frames/ch3-desktop/frame_{n}.webp', mobile: '/frames/ch3-mobile/frame_{n}.webp', count: 120, mobileFocusX: 0.52 },
     // The brass bucket pours the morning's milk into the handi before the boil plays.
     intro: { kind: 'pour-milk', share: 0.6 },
     pour3d: { model: '/models/brass-bucket.glb', mouth: [0.522, 0.478], mouthWidth: 0.155 },
@@ -84,7 +84,7 @@ const chapters: StoryChapter[] = [
     transition: 'smoke',
     field: 'night',
     // Gemini video, 1280x720, no people. Phones crop around the matka and the diya.
-    frames: { desktop: '/frames/ch4-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.62 },
+    frames: { desktop: '/frames/ch4-desktop/frame_{n}.webp', mobile: '/frames/ch4-mobile/frame_{n}.webp', count: 120, mobileFocusX: 0.62 },
     callouts: [
       { x: 0.56, y: 0.47, label: 'Malmal ka kapda', at: 0.15 },
       { x: 0.83, y: 0.66, label: 'Diya, subah tak', at: 0.4, side: 'left' },
@@ -105,7 +105,7 @@ const chapters: StoryChapter[] = [
     transition: 'swirl',
     field: 'butter',
     // Gemini video, 1280x720, hands only. Phones crop around the matka and the churner.
-    frames: { desktop: '/frames/ch5-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
+    frames: { desktop: '/frames/ch5-desktop/frame_{n}.webp', mobile: '/frames/ch5-mobile/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
     callouts: [
       { x: 0.55, y: 0.24, label: 'Lakdi ki mathani', at: 0.12 },
       { x: 0.6, y: 0.6, label: 'Upar aata makkhan', at: 0.45 },
@@ -127,7 +127,7 @@ const chapters: StoryChapter[] = [
     seam: 1.5,
     field: 'ghee',
     // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
-    frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
+    frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', mobile: '/frames/ch6-mobile/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
     // The ghee is ladled into a jar in front of the softened last frame, then the shop opens.
     outro: { kind: 'pour-ghee', share: 0.5 },
     gheePour3d: true,
