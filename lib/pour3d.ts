@@ -23,12 +23,10 @@ const easeOutBounce = (x: number) => {
   return n * (x -= 2.625 / d) * x + 0.984375;
 };
 
-const LID_URL = '/models/clay-handi-lid.glb';
 const CROWN_URL = '/models/milk-crown-splash.glb';
-const LID_M = 0.215; // lid diameter, metres: covers the painted handi's rim
 const CROWN_M = 0.09; // crown splash width, metres (its pool stays inside the pot)
-// Share of the intro: the pour runs first, then the lid.
-const POUR_END = 0.68;
+// The pour uses the whole intro (a lid on the painted pot read badly over the video).
+const POUR_END = 1;
 
 /** Loads a model, centres it on x/z with its base at y = 0, and reports its width in model units. */
 function normalise(root: THREE.Object3D) {
@@ -130,13 +128,11 @@ export class MilkPour {
   private s = new THREE.Vector3();
   private envTex: THREE.Texture;
   private loaded = false;
-  private lid: { holder: THREE.Group; width: number } | null = null;
   private crown: { holder: THREE.Group; width: number } | null = null;
   private crownShown = 0;
   private puffs: { sprite: THREE.Sprite; life: number; max: number; v: THREE.Vector3; size: number }[] = [];
   private puffTex: THREE.Texture | null = null;
-  private lastBump = 0;
-  private burst = false;
+
   private lipLocal = new THREE.Vector3();
   private rimY = 0.233;
   private W = 1;
@@ -186,16 +182,6 @@ export class MilkPour {
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(LID_URL, (gltf) => {
-      // Tint the generated clay towards the painted handi's darker, browner terracotta.
-      gltf.scene.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) (mesh.material as THREE.MeshStandardMaterial).color.setRGB(0.62, 0.6, 0.72, THREE.LinearSRGBColorSpace);
-      });
-      this.lid = normalise(gltf.scene);
-      this.lid.holder.visible = false;
-      this.scene.add(this.lid.holder);
-    });
     loader.load(CROWN_URL, (gltf) => {
       this.crown = normalise(gltf.scene);
       this.crown.holder.visible = false;
@@ -252,7 +238,7 @@ export class MilkPour {
     this.camera.aspect = W / H;
     this.camera.updateProjectionMatrix();
     const on = this.loaded && P > 0 && P < 1;
-    // The pour runs over the first part of the intro; the lid over the rest.
+    // Pour progress over the intro.
     const t = clamp(P / POUR_END);
     this.scene.visible = on;
     if (!on) return false;
@@ -355,33 +341,6 @@ export class MilkPour {
       c.rotation.set(0.3, time * 0.6, 0);
     }
 
-    // The lid: drops onto the handi and bounces, rattles three times with the boil, lifts off.
-    if (this.lid) {
-      const l = this.lid.holder;
-      const drop = easeOutBounce(seg(P, POUR_END, POUR_END + 0.08));
-      const r = seg(P, POUR_END + 0.08, 0.9);
-      const lift = easeInOut(seg(P, 0.9, 1));
-      const ph = r * 3;
-      const bump = r > 0 && r < 1 ? Math.pow(Math.max(0, Math.sin(ph * Math.PI)), 2) : 0;
-      l.visible = P >= POUR_END;
-      const k = (LID_M / this.lid.width) * unit;
-      l.scale.setScalar(k);
-      l.position.copy(mouth).add(new THREE.Vector3(lift * 0.28 * unit, -0.006 * unit + (1 - drop) * 0.4 * unit + bump * 0.012 * unit + lift * 0.5 * unit, 0.01 * unit));
-      l.rotation.set(0.18 + lift * 0.3, 0, Math.sin(ph * Math.PI * 2) * 0.07 * bump - lift * 0.55);
-      // Steam escapes at the rim on each rattle, and bursts out when the lid comes off.
-      const peak = Math.floor(ph);
-      if (bump > 0.7 && peak !== this.lastBump) {
-        this.lastBump = peak;
-        this.puff(mouth.clone().add(new THREE.Vector3(-0.1 * unit, 0, 0)), unit, 0.08);
-        this.puff(mouth.clone().add(new THREE.Vector3(0.1 * unit, 0, 0)), unit, 0.08);
-      }
-      if (r <= 0) this.lastBump = -1;
-      if (lift > 0.05 && !this.burst) {
-        this.burst = true;
-        for (let i = 0; i < 6; i++) this.puff(mouth.clone().add(new THREE.Vector3((i / 5 - 0.5) * 0.16 * unit, 0.01 * unit, 0)), unit, 0.12);
-      }
-      if (lift === 0) this.burst = false;
-    }
     for (const p of this.puffs) {
       if (p.life <= 0) {
         p.sprite.visible = false;

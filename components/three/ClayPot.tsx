@@ -64,11 +64,14 @@ export function ClayPot({
   level = 0,
   surface = '#fbf8f0',
   wobble = 0,
+  glow = 0,
 }: {
   height: number;
   level?: number;
   surface?: string;
   wobble?: number;
+  /** Lifts the surface out of the pot's shadow (milk reads grey without it). */
+  glow?: number;
 }) {
   const { scene, inside } = useClayPot();
   const k = height / POT_HEIGHT_M;
@@ -91,7 +94,7 @@ export function ClayPot({
       <primitive object={scene} scale={k} />
       <mesh ref={disc} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[1, 64]} />
-        <meshPhysicalMaterial color={surface} roughness={0.25} clearcoat={0.8} sheen={0.4} />
+        <meshPhysicalMaterial color={surface} emissive={surface} emissiveIntensity={glow} roughness={0.25} clearcoat={0.8} sheen={0.4} />
       </mesh>
     </group>
   );

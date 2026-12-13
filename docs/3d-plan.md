@@ -26,10 +26,12 @@ All models: optimised with `scripts/optimize-glb.sh` (about 1 MB each), loaded w
 
 - A small 3D canvas in the preloader: the handi turning slowly, warm key light from the left.
 - A thin milk stream falls into it from above; the milk surface inside rises with chapter 1's load progress (the pot's inside radius is measured from the mesh so the milk never pokes through the wall).
-- At 100%: the stream stops, a small crown splash rises from the surface, and the camera dives into the milk; the screen goes milk-white and clears to chapter 1.
+- At 100%: the stream stops, a small crown splash rises from the surface, and the clay lid drops on with a bounce; then the screen fades to chapter 1. (Built.)
 - The flat SVG pot stays as the instant first paint and the fallback (no WebGL, reduced motion); the 3D pot replaces it once it has loaded.
 
-### 2. Milking into the boil (brass-bucket, clay-handi-lid, milk-crown-splash)
+### 2. Milking into the boil (brass-bucket, milk-crown-splash)
+
+Built without the lid: a 3D lid on the painted boiling pot read badly over the video, so the lid moved to the loading screen. 3D assets play around the video, not on it.
 
 Played over chapter 3's held first frame (its `intro`, about 2 viewport heights of scroll):
 

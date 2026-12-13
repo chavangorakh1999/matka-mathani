@@ -515,3 +515,10 @@ a { color: inherit; }
   .shelf-head .section-num, .shelf-head .section-lede { display: none; }
   .shelf-card { max-height: calc(100vh - 150px); overflow: auto; translate: 0 -46%; }
 }
+
+/* 3D handi on the loading screen (components/three/PreloaderPot.tsx); the flat pot until it is ready */
+.preloader-3d { width: 280px; height: 280px; margin-bottom: -24px; }
+.preloader:not(.has-3d) .preloader-3d { position: absolute; opacity: 0; pointer-events: none; }
+.preloader.has-3d .preloader-pot { display: none; }
+.preloader.has-3d .preloader-3d { animation: preloader-3d-in .6s ease-out both; }
+@keyframes preloader-3d-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
