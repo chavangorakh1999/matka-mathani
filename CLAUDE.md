@@ -42,7 +42,8 @@ Read these before building:
 | `public/models/clay-handi-lid.glb`, `milk-crown-splash.glb` | Optimised. The lid is used on the loading screen; the crown splash in the chapter 3 pour and on the loading screen. |
 | `public/models/brass-ladle.glb` | Optimised; used in the chapter 6 ghee pour. |
 | `public/models/ghee-pour-stream.glb` | Optimised; not used (stretching it looked cut, the stream is drawn as a tube instead). |
-| `public/models/wicker-basket.glb`, `gauri.glb` | Optimised, not used yet. Generated at normalised sizes; real sizes and the use of each are in `docs/3d-plan.md`. |
+| `public/models/gauri.glb` | Optimised; stands in the closing band (`components/three/GauriScene.tsx`), turning toward the pointer and breathing, loaded when the section comes near; skipped with reduced motion. |
+| `public/models/wicker-basket.glb` | Optimised, not used yet. Generated at normalised sizes; real sizes and the use of each are in `docs/3d-plan.md`. |
 
 3D models: prompts and real sizes are in `docs/model-prompts.md`; how each is used, scene by scene, is in `docs/3d-plan.md` (built once the full set is in). Run every generated GLB through `scripts/optimize-glb.sh` and compare it with the original before using it; never commit the raw file.
 

@@ -1,11 +1,27 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
+
+// Gauri (WebGL) loads only when the closing band comes near.
+const GauriScene = dynamic(() => import('../three/GauriScene'), { ssr: false });
+
 /** Closing band and footer. The band fades the page into the night field, like the end of the day. */
 export function Closing() {
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
     <>
-      <section className="section closing field-night" aria-labelledby="closing-title">
+      <section ref={ref} className="section closing field-night" aria-labelledby="closing-title">
         <p className="ghost-word" aria-hidden="true">Kal</p>
+        <div className="closing-gauri" aria-hidden="true">{near && <GauriScene />}</div>
         <div className="closing-band">
           <div>
             <h2 className="section-title" id="closing-title">

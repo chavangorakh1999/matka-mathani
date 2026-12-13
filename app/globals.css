@@ -522,3 +522,12 @@ a { color: inherit; }
 .preloader.has-3d .preloader-pot { display: none; }
 .preloader.has-3d .preloader-3d { animation: preloader-3d-in .6s ease-out both; }
 @keyframes preloader-3d-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Gauri in the closing band (components/three/GauriScene.tsx) */
+.closing { min-height: 560px; }
+.closing-gauri { position: absolute; right: 0; bottom: 0; width: min(620px, 44vw); height: min(520px, 100%); pointer-events: none; }
+.closing .closing-band { max-width: min(820px, 58vw); }
+@media (max-width: 900px) {
+  .closing-gauri { position: relative; width: 100%; height: 280px; margin: calc(-1 * var(--space-6)) 0 0; }
+  .closing .closing-band { max-width: none; }
+}

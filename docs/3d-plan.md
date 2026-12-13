@@ -122,3 +122,8 @@ Phones get the same models with a lower pixel ratio. Reduced motion skips every 
 | wicker-basket | — | the header basket button; the target of the add-to-basket flight; the empty basket drawer |
 | gauri | — | the closing band beside "Kal subah", following the pointer; the empty basket drawer; the 404 page |
 | product packs (waiting) | — | the shelf; the product card; the lab report section (the tested batch's jar turning beside its results); basket drawer thumbnails |
+
+
+## Built
+
+- Gauri in the closing band: `components/three/GauriScene.tsx`, evening light (cool key, warm lantern), turns up to about 0.45 rad toward the pointer, breathes, contact shadow. Right of the band on desktop, above the card on phones.
