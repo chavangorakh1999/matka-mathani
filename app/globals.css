@@ -519,8 +519,12 @@ a { color: inherit; }
 /* 3D handi on the loading screen (components/three/PreloaderPot.tsx); the flat pot until it is ready */
 .preloader-3d { width: 280px; height: 280px; margin-bottom: -24px; }
 .preloader:not(.has-3d) .preloader-3d { position: absolute; opacity: 0; pointer-events: none; }
+/* The flat pot is only a fallback (no WebGL, reduced motion, or the 3D pot is late): hidden until then,
+   keeping its space so the count doesn't jump. */
+.preloader:not(.show-2d) .preloader-pot { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .preloader .preloader-pot { visibility: visible; } }
 .preloader.has-3d .preloader-pot { display: none; }
-.preloader.has-3d .preloader-3d { animation: preloader-3d-in .6s ease-out both; }
+.preloader.has-3d .preloader-3d { animation: preloader-3d-in .35s ease-out both; }
 @keyframes preloader-3d-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 
 /* Gauri in the closing band (components/three/GauriScene.tsx) */

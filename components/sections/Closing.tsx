@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { afterLoadingScreen } from '@/lib/model-queue';
 import { useEffect, useRef, useState } from 'react';
 
 // Gauri (WebGL) loads only when the closing band comes near.
@@ -13,9 +14,12 @@ export function Closing() {
   useEffect(() => {
     const el = ref.current;
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '600px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    afterLoadingScreen(() => {
+      io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '150% 0px' });
+      io.observe(el);
+    });
+    return () => io?.disconnect();
   }, []);
   return (
     <>

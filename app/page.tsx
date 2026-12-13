@@ -1,5 +1,6 @@
 import { BasketProvider } from '@/components/Basket';
 import { LoadProgressProvider } from '@/components/LoadProgress';
+import { ModelPrefetch } from '@/components/ModelPrefetch';
 import { Preloader } from '@/components/Preloader';
 import { ScrollEffects } from '@/components/ScrollEffects';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -154,6 +155,7 @@ export default function Home() {
       <BasketProvider>
         <SmoothScroll>
           <Preloader />
+          <ModelPrefetch />
           <SiteHeader />
           <main id="top">
             <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />

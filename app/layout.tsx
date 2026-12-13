@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
+import { preload } from 'react-dom';
 import './tokens.css';
 import './globals.css';
 
@@ -42,6 +43,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // The loading screen's 3D pot and lid: fetched with the page, so the pot appears straight away.
+  preload('/models/clay-handi.glb', { as: 'fetch', crossOrigin: 'anonymous' });
+  preload('/models/clay-handi-lid.glb', { as: 'fetch', crossOrigin: 'anonymous' });
   return (
     <html lang="en" data-theme="day" className={`${anton.variable} ${mukta.variable} ${tiro.variable}`}>
       <body>{children}</body>

@@ -4,9 +4,13 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
 import { useLoadProgress } from './LoadProgress';
 
-// The 3D handi (WebGL) loads after first paint; the flat pot shows until it is ready, and stays for
-// reduced motion or without WebGL.
-const PreloaderPot = dynamic(() => import('./three/PreloaderPot'), { ssr: false });
+// The 3D handi (WebGL) is the loading screen. Its code starts loading as soon as this module runs and
+// its models are preloaded from the layout, so it appears straight away. The flat pot is only the
+// fallback: for reduced motion, without WebGL, or if the 3D pot is not ready within FALLBACK_MS.
+const loadPot = () => import('./three/PreloaderPot');
+if (typeof window !== 'undefined') void loadPot();
+const PreloaderPot = dynamic(loadPot, { ssr: false });
+const FALLBACK_MS = 2500;
 
 /** A clay pot that fills with milk while chapter 1's frames load. */
 export function Preloader() {
@@ -14,12 +18,20 @@ export function Preloader() {
   const [hidden, setHidden] = useState(false);
   const [use3d, setUse3d] = useState(false);
   const [ready3d, setReady3d] = useState(false);
+  const [show2d, setShow2d] = useState(false);
   const onReady = useCallback(() => setReady3d(true), []);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const c = document.createElement('canvas');
-    setUse3d(!reduced && Boolean(c.getContext('webgl2') || c.getContext('webgl')));
+    const ok = !reduced && Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+    setUse3d(ok);
+    if (!ok) {
+      setShow2d(true);
+      return;
+    }
+    const t = setTimeout(() => setShow2d(true), FALLBACK_MS);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
@@ -35,7 +47,7 @@ export function Preloader() {
   const milkY = 108 - 68 * progress;
 
   return (
-    <div className={`preloader${hidden ? ' is-done' : ''}${ready3d ? ' has-3d' : ''}`} role="status" aria-live="polite" aria-hidden={hidden}>
+    <div className={`preloader${hidden ? ' is-done' : ''}${ready3d ? ' has-3d' : ''}${show2d && !ready3d ? ' show-2d' : ''}`} role="status" aria-live="polite" aria-hidden={hidden}>
       {use3d && !hidden && (
         <div className="preloader-3d">
           <PreloaderPot progress={progress} done={done} onReady={onReady} />

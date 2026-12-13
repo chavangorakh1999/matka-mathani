@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { catalog, type Product, type Variant } from '@/lib/catalog';
 import { DairyModel } from './DairyModels';
@@ -49,34 +49,54 @@ export type ShelfProps = {
   compact: boolean;
 };
 
-function Rack() {
+// Floor level: the bottom of the rack model when its shelves sit at SHELF_Y.
+const FLOOR_Y = -0.712;
+
+/**
+ * The rack model (public/models/rack.glb, a three-shelf wooden rack generated 1 unit wide): its
+ * middle and bottom shelves are matched to SHELF_Y. It is stretched in width (and depth) to hold
+ * three products a shelf; the wood grain runs along the planks, so the stretch doesn't show.
+ */
+function RackModel() {
+  const gltf = useGLTF('/models/rack.glb');
+  const rack = useMemo(() => {
+    const s = gltf.scene.clone(true);
+    const box = new THREE.Box3().setFromObject(s);
+    const c = box.getCenter(new THREE.Vector3());
+    const h = box.max.y - box.min.y;
+    // Shelf tops measured on the model: 0.105, 0.437 and 0.745 of its 0.858 height.
+    const bottom = box.min.y + (0.105 / 0.858) * h;
+    const middle = box.min.y + (0.437 / 0.858) * h;
+    const ky = (SHELF_Y[0] - SHELF_Y[1]) / (middle - bottom);
+    const kx = 10.3 / (box.max.x - box.min.x);
+    const kz = 1.25 / (box.max.z - box.min.z);
+    s.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    s.scale.set(kx, ky, kz);
+    s.position.set(-c.x * kx, SHELF_Y[1] - bottom * ky, -c.z * kz);
+    return s;
+  }, [gltf.scene]);
+  return <primitive object={rack} />;
+}
+
+/** Shelves made in code: shown until the rack model has loaded. */
+function ShelvesInCode() {
   const wood = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.75 }), []);
   const woodLight = useMemo(() => new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.7 }), []);
   return (
     <group>
-      {/* Back wall: lime-washed mud with a painted border */}
-      <mesh position={[0, 1.6, -1.2]} receiveShadow>
-        <planeGeometry args={[30, 12]} />
-        <meshStandardMaterial color="#e8dcc3" roughness={1} />
-      </mesh>
-      <mesh position={[0, -0.62, -1.19]}>
-        <planeGeometry args={[30, 0.08]} />
-        <meshStandardMaterial color="#b5653a" roughness={1} />
-      </mesh>
-      {/* Floor */}
-      <mesh position={[0, -1.4, 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[30, 12]} />
-        <meshStandardMaterial color="#cdb894" roughness={1} />
-      </mesh>
-      {/* Posts */}
       {[-4.85, 4.85].map((x) =>
         [-0.5, 0.5].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, 1.6, z]} material={wood} castShadow>
-            <boxGeometry args={[0.16, 6, 0.16]} />
+          <mesh key={`${x}${z}`} position={[x, (FLOOR_Y + 4.6) / 2, z]} material={wood} castShadow>
+            <boxGeometry args={[0.16, 4.6 - FLOOR_Y, 0.16]} />
           </mesh>
         )),
       )}
-      {/* Shelves with a front lip */}
       {[...SHELF_Y, 4.5].map((y) => (
         <group key={y} position={[0, y, 0]}>
           <mesh position={[0, -0.06, 0]} material={woodLight} castShadow receiveShadow>
@@ -87,9 +107,33 @@ function Rack() {
           </mesh>
         </group>
       ))}
+    </group>
+  );
+}
+
+function Rack() {
+  return (
+    <group>
+      {/* Back wall: lime-washed mud with a painted border */}
+      <mesh position={[0, 1.6, -1.2]} receiveShadow>
+        <planeGeometry args={[30, 12]} />
+        <meshStandardMaterial color="#e8dcc3" roughness={1} />
+      </mesh>
+      <mesh position={[0, FLOOR_Y + 0.5, -1.19]}>
+        <planeGeometry args={[30, 0.08]} />
+        <meshStandardMaterial color="#b5653a" roughness={1} />
+      </mesh>
+      {/* Floor */}
+      <mesh position={[0, FLOOR_Y, 2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[30, 12]} />
+        <meshStandardMaterial color="#cdb894" roughness={1} />
+      </mesh>
+      <Suspense fallback={<ShelvesInCode />}>
+        <RackModel />
+      </Suspense>
       {/* Price tags on the shelf lips */}
       {SLOTS.map((s, i) => (
-        <mesh key={i} position={[s[0], s[1] - 0.02, 0.63]}>
+        <mesh key={i} position={[s[0], s[1] - 0.06, 0.64]}>
           <boxGeometry args={[0.7, 0.14, 0.01]} />
           <meshStandardMaterial color="#fbf6ec" roughness={0.9} />
         </mesh>
@@ -296,7 +340,7 @@ export default function DairyShelf({ progress, selected, variant, onPick, onPass
         />
       ))}
       <Splashes ref={splash} />
-      <ContactShadows position={[0, -1.39, 0.6]} opacity={0.3} scale={14} blur={2.5} far={3} />
+      <ContactShadows position={[0, FLOOR_Y + 0.01, 0.6]} opacity={0.3} scale={14} blur={2.5} far={3} />
       <Environment resolution={256}>
         <Lightformer form="rect" intensity={2.6} color="#ffd9a8" position={[-5, 3, 3]} scale={[4, 6, 1]} />
         <Lightformer form="rect" intensity={1} color="#fff4e6" position={[5, 2, 4]} scale={[3, 4, 1]} />
@@ -305,3 +349,5 @@ export default function DairyShelf({ progress, selected, variant, onPick, onPass
     </Canvas>
   );
 }
+
+useGLTF.preload('/models/rack.glb');

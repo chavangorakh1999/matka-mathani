@@ -6,6 +6,7 @@
 // the handi mouth is 170 mm across, the bucket rim 230 mm.
 
 import * as THREE from 'three';
+import { afterLoadingScreen } from './model-queue';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -178,7 +179,7 @@ export class MilkPour {
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(modelUrl, (gltf) => {
+    afterLoadingScreen(() => loader.load(modelUrl, (gltf) => {
       const model = gltf.scene;
       // Pour from the rim's left edge: put that point at the pivot's origin.
       const box = new THREE.Box3().setFromObject(model);
@@ -196,7 +197,7 @@ export class MilkPour {
       this.bucket = model;
       this.pivot.add(model);
       this.loaded = true;
-    });
+    }));
   }
 
   /** px on screen to world units on the z = 0 plane. */

@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useMemo } from 'react';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { ModelKind } from '@/lib/catalog';
 import { ClayPot, useClayPot } from './ClayPot';
@@ -28,9 +28,14 @@ const fontVar = (name: string, fallback: string) => {
   return v || fallback;
 };
 
-/** A paper label texture that wraps around a cylinder, its front centred at u = 0.5. */
-function useLabel(title: string, sub: string, bg = CREAM, ink = '#2b1a0e', accent = KHET) {
+/**
+ * A paper label texture for a band of this radius and height. The print repeats twice around the band
+ * (front and back), so it reads whole from the front at any radius; the lettering is squeezed or
+ * widened to the band's proportions so it never stretches.
+ */
+function useLabel(title: string, sub: string, radius: number, height: number, bg = CREAM, ink = '#2b1a0e', accent = KHET) {
   return useMemo(() => {
+    const aspect = (Math.PI * radius) / Math.max(0.01, height); // one copy: half the circumference
     if (typeof document === 'undefined') return null;
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -42,6 +47,10 @@ function useLabel(title: string, sub: string, bg = CREAM, ink = '#2b1a0e', accen
     ctx.fillRect(0, 0, c.width, 18);
     ctx.fillRect(0, c.height - 18, c.width, 18);
     ctx.textAlign = 'center';
+    // Canvas is 4:1; one copy spans `aspect`:1 in the world, so pre-squeeze x by 4 / aspect.
+    ctx.translate(512, 0);
+    ctx.scale(Math.min(1.6, 4 / aspect), 1);
+    ctx.translate(-512, 0);
     ctx.fillStyle = ink;
     ctx.font = `64px ${fontVar('--font-anton', 'Impact, sans-serif')}`;
     ctx.fillText('MATKA & MATHANI', 512, 112);
@@ -54,8 +63,11 @@ function useLabel(title: string, sub: string, bg = CREAM, ink = '#2b1a0e', accen
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.repeat.set(2, 1);
+    tex.offset.set(0.5, 0); // keeps a copy's middle at the band's front (u = 0.5)
     return tex;
-  }, [title, sub, bg, ink, accent]);
+  }, [title, sub, radius, height, bg, ink, accent]);
 }
 
 function useGlass() {
@@ -76,7 +88,8 @@ function useGlass() {
 }
 
 /** Label band: an open cylinder facing the camera with the texture's middle. */
-function Label({ radius, y, height, map }: { radius: number; y: number; height: number; map: THREE.Texture | null }) {
+function Label({ radius, y, height, title, sub }: { radius: number; y: number; height: number; title: string; sub: string }) {
+  const map = useLabel(title, sub, radius, height);
   return (
     <mesh position={[0, y, 0]} rotation={[0, Math.PI, 0]}>
       <cylinderGeometry args={[radius, radius, height, 72, 1, true]} />
@@ -116,7 +129,6 @@ function MilkBottle() {
       ]),
     [],
   );
-  const label = useLabel('Doodh', 'A2 cow milk');
   return (
     <group>
       <mesh geometry={milk} castShadow>
@@ -127,7 +139,7 @@ function MilkBottle() {
         <cylinderGeometry args={[0.28, 0.28, 0.12, 48]} />
         <meshStandardMaterial color={KHET} metalness={0.5} roughness={0.35} />
       </mesh>
-      <Label radius={0.585} y={0.6} height={0.5} map={label} />
+      <Label radius={0.585} y={0.6} height={0.5} title="Doodh" sub="A2 cow milk" />
     </group>
   );
 }
@@ -173,7 +185,6 @@ function ChaasBottle() {
     }
     return pts;
   }, []);
-  const label = useLabel('Chaas', 'Masala buttermilk');
   return (
     <group>
       <mesh geometry={drink}>
@@ -190,7 +201,7 @@ function ChaasBottle() {
         <cylinderGeometry args={[0.34, 0.34, 0.12, 48]} />
         <meshStandardMaterial color={CREAM} roughness={0.5} />
       </mesh>
-      <Label radius={0.645} y={0.55} height={0.42} map={label} />
+      <Label radius={0.645} y={0.55} height={0.42} title="Chaas" sub="Masala buttermilk" />
     </group>
   );
 }
@@ -398,7 +409,6 @@ function GheeJar() {
       ]),
     [],
   );
-  const label = useLabel('Bilona ghee', 'Cultured · hand-churned');
   return (
     <group>
       <mesh geometry={ghee} castShadow>
@@ -409,7 +419,7 @@ function GheeJar() {
         <cylinderGeometry args={[0.7, 0.7, 0.2, 72]} />
         <meshStandardMaterial color={KHET} metalness={0.3} roughness={0.4} />
       </mesh>
-      <Label radius={0.825} y={0.72} height={0.5} map={label} />
+      <Label radius={0.825} y={0.72} height={0.5} title="Bilona ghee" sub="Cultured · hand-churned" />
     </group>
   );
 }
@@ -453,7 +463,83 @@ function SteelDolchi() {
   );
 }
 
+// Generated product models (public/models). Each is one mesh, normalised by the generator to 1 unit
+// tall, with a blank cream label band; the site prints its own label over that band. `label` is the
+// band's centre and height as fractions of the model's height (measured from the texture).
+type GlbSpec = {
+  url: string;
+  /** Height in shelf units, or width when `fitWidth` is set. */
+  size: number;
+  fitWidth?: boolean;
+  label?: { title: string; sub: string; y: number; h: number };
+};
+
+const GLB: Partial<Record<ModelKind, GlbSpec>> = {
+  bottle: { url: '/models/milk-bottle.glb', size: 1.9, label: { title: 'Doodh', sub: 'A2 cow milk', y: 0.425, h: 0.24 } },
+  chaas: { url: '/models/chaas-bottle.glb', size: 1.6, label: { title: 'Chaas', sub: 'Masala buttermilk', y: 0.41, h: 0.22 } },
+  jar: { url: '/models/ghee-jar.glb', size: 1.84, label: { title: 'Bilona ghee', sub: 'Cultured · hand-churned', y: 0.425, h: 0.3 } },
+  butter: { url: '/models/makkhan-dish.glb', size: 2.05, fitWidth: true },
+  dolchi: { url: '/models/ghee-dolchi.glb', size: 1.85 },
+};
+
+function GlbProduct({ spec }: { spec: GlbSpec }) {
+  const gltf = useGLTF(spec.url);
+  const { holder, height, bandR } = useMemo(() => {
+    const s = gltf.scene.clone(true);
+    s.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(s);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    const k = spec.size / (spec.fitWidth ? Math.max(size.x, size.z) : size.y);
+    // The label band's radius: the widest point of the model within the band.
+    let r = 0;
+    if (spec.label) {
+      const lo = box.min.y + size.y * (spec.label.y - spec.label.h / 2);
+      const hi = box.min.y + size.y * (spec.label.y + spec.label.h / 2);
+      const v = new THREE.Vector3();
+      s.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const pos = m.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i += 2) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+          if (v.y > lo && v.y < hi) r = Math.max(r, Math.hypot(v.x - c.x, v.z - c.z));
+        }
+      });
+    }
+    s.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    s.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+    s.scale.setScalar(k);
+    const h = new THREE.Group();
+    h.add(s);
+    return { holder: h, height: size.y * k, bandR: r * k };
+  }, [gltf.scene, spec]);
+  return (
+    <group>
+      <primitive object={holder} />
+      {spec.label && <Label radius={bandR * 1.012} y={height * spec.label.y} height={height * spec.label.h} title={spec.label.title} sub={spec.label.sub} />}
+    </group>
+  );
+}
+
 export function DairyModel({ kind }: { kind: ModelKind }) {
+  const spec = GLB[kind];
+  const fallback = <ProceduralModel kind={kind} />;
+  if (!spec) return fallback;
+  return (
+    <Suspense fallback={fallback}>
+      <GlbProduct spec={spec} />
+    </Suspense>
+  );
+}
+
+function ProceduralModel({ kind }: { kind: ModelKind }) {
   switch (kind) {
     case 'bottle':
       return <MilkBottle />;
@@ -475,3 +561,5 @@ export function DairyModel({ kind }: { kind: ModelKind }) {
       return <SteelDolchi />;
   }
 }
+
+for (const spec of Object.values(GLB)) if (spec) useGLTF.preload(spec.url);

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
+import { afterLoadingScreen } from '@/lib/model-queue';
 
 const BasketFlight = dynamic(() => import('./three/BasketFlight'), { ssr: false });
 
@@ -9,11 +10,14 @@ const BasketFlight = dynamic(() => import('./three/BasketFlight'), { ssr: false 
 export function BasketFlightMount() {
   const [near, setNear] = useState(false);
   useEffect(() => {
-    const shop = document.getElementById('shop');
-    if (!shop) return setNear(true);
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '1200px 0px' });
-    io.observe(shop);
-    return () => io.disconnect();
+    let io: IntersectionObserver | null = null;
+    afterLoadingScreen(() => {
+      const shop = document.getElementById('shop');
+      if (!shop) return setNear(true);
+      io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '250% 0px' });
+      io.observe(shop);
+    });
+    return () => io?.disconnect();
   }, []);
   return near ? <BasketFlight /> : null;
 }

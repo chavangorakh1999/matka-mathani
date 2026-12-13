@@ -3,19 +3,27 @@
 // view, the brass ladle (public/models/brass-ladle.glb) comes in full of ghee, tips, and a glossy
 // golden stream (public/models/ghee-pour-stream.glb) runs into the jar as it fills; the ladle leaves,
 // the green lid drops and twists shut, and the jar holds the frame as the shop section rises.
-// Real sizes: the jar 160 mm tall and 110 mm across, the ladle 380 mm long.
-// The jar is made in code until its model arrives; swap it in by loading the GLB in `buildJar`.
+// Real sizes: the jar 160 mm tall (the generated model is 133 mm across), the ladle 380 mm long.
+// The jar is public/models/ghee-jar.glb, split in two: its lid (everything above LID_CUT) drops on
+// and twists shut, and its body is clipped at the ghee level so the jar fills from the bottom while
+// the glass shell made in code shows the empty part above. Until the model loads, the jar is drawn in
+// code.
 
 import * as THREE from 'three';
+import { afterLoadingScreen } from './model-queue';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { taperedTube } from './pour3d';
 
 const LADLE_URL = '/models/brass-ladle.glb';
+const JAR_URL = '/models/ghee-jar.glb';
 
 const JAR_H = 0.16;
-const JAR_R = 0.055;
+const JAR_R = 0.0666; // the model's radius (0.416 of its height)
+const LID_CUT = 0.83; // fraction of the height where the model's lid starts
+const LABEL_Y = 0.425; // the model's blank label band: centre and height, fractions of the height
+const LABEL_H = 0.3;
 const LADLE_M = 0.38;
 const GHEE = '#d68a10';
 
@@ -35,7 +43,9 @@ const bounce = (x: number) => {
 const cssVar = (name: string, fallback: string) =>
   (typeof document !== 'undefined' && getComputedStyle(document.documentElement).getPropertyValue(name).trim()) || fallback;
 
-function labelTexture() {
+/** The label print, twice around the band, squeezed to the band's proportions (see DairyModels). */
+function labelTexture(radius: number, height: number) {
+  const aspect = (Math.PI * radius) / height;
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 256;
@@ -46,6 +56,9 @@ function labelTexture() {
   g.fillRect(0, 0, 1024, 16);
   g.fillRect(0, 240, 1024, 16);
   g.textAlign = 'center';
+  g.translate(512, 0);
+  g.scale(Math.min(1.6, 4 / aspect), 1);
+  g.translate(-512, 0);
   g.fillStyle = '#2b1a0e';
   g.font = `64px ${cssVar('--font-anton', 'Impact, sans-serif')}`;
   g.fillText('MATKA & MATHANI', 512, 110);
@@ -57,6 +70,9 @@ function labelTexture() {
   g.fillText('CULTURED · HAND-CHURNED · 1 L', 512, 224);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.repeat.set(2, 1);
+  t.offset.set(0.5, 0);
   t.anisotropy = 4;
   return t;
 }
@@ -84,6 +100,9 @@ export class GheePour {
   private surface: THREE.Mesh;
   private lid: THREE.Group;
   private label: THREE.Mesh;
+  private procedural: THREE.Object3D[] = [];
+  private body: THREE.Mesh | null = null; // the model's body, clipped at the ghee level
+  private clip = new THREE.Plane();
   private ladlePivot = new THREE.Group(); // at the bowl's pouring lip
   private ladle: THREE.Object3D | null = null;
   private bowlGhee: THREE.Mesh;
@@ -96,6 +115,7 @@ export class GheePour {
   private ready = 0;
 
   constructor(renderer: THREE.WebGLRenderer) {
+    renderer.localClippingEnabled = true; // only materials with clippingPlanes are affected
     this.camera.position.set(0, 0, 10);
     this.camera.lookAt(0, 0, 0);
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -138,10 +158,10 @@ export class GheePour {
     this.surface = new THREE.Mesh(new THREE.CircleGeometry(JAR_R * 0.93, 64), new THREE.MeshPhysicalMaterial({ color: '#f0a52a', roughness: 0.08, clearcoat: 1, emissive: '#7a4004', emissiveIntensity: 0.25 }));
     this.surface.rotation.x = -Math.PI / 2;
     this.label = new THREE.Mesh(
-      new THREE.CylinderGeometry(JAR_R * 1.004, JAR_R * 1.004, JAR_H * 0.34, 72, 1, true),
-      new THREE.MeshStandardMaterial({ map: labelTexture(), roughness: 0.85 }),
+      new THREE.CylinderGeometry(JAR_R * 1.012, JAR_R * 1.012, JAR_H * LABEL_H, 72, 1, true),
+      new THREE.MeshStandardMaterial({ map: labelTexture(JAR_R * 1.012, JAR_H * LABEL_H), roughness: 0.85 }),
     );
-    this.label.position.y = JAR_H * 0.42;
+    this.label.position.y = JAR_H * LABEL_Y;
     this.label.rotation.y = Math.PI; // the texture's middle faces the camera
     this.lid = new THREE.Group();
     const lidMesh = new THREE.Mesh(new THREE.CylinderGeometry(JAR_R * 0.86, JAR_R * 0.86, JAR_H * 0.11, 72), new THREE.MeshStandardMaterial({ color: '#1f5a35', roughness: 0.4, metalness: 0.3 }));
@@ -156,6 +176,7 @@ export class GheePour {
     }
     this.jar.add(this.fill, this.surface, this.label, glassMesh, this.lid);
     this.world.add(this.jar);
+    this.procedural = [this.fill, ...this.lid.children];
 
     this.bowlGhee = new THREE.Mesh(new THREE.CircleGeometry(1, 48), gheeMat);
     this.bowlGhee.rotation.x = -Math.PI / 2;
@@ -163,7 +184,7 @@ export class GheePour {
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(LADLE_URL, (gltf) => {
+    afterLoadingScreen(() => loader.load(LADLE_URL, (gltf) => {
       // The generated ladle is 1 m long along x, bowl at -x. Scale to 380 mm and pivot at the bowl's
       // outer lip, where the ghee pours from.
       const { holder, box } = normalise(gltf.scene);
@@ -179,7 +200,52 @@ export class GheePour {
       this.ladlePivot.add(holder, this.bowlGhee);
       this.ladle = holder;
       this.ready += 1;
-    });
+    }));
+    afterLoadingScreen(() => loader.load(JAR_URL, (gltf) => {
+      let src: THREE.Mesh | null = null;
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse((o) => {
+        if (!src && (o as THREE.Mesh).isMesh) src = o as THREE.Mesh;
+      });
+      if (!src) return;
+      const mesh = src as THREE.Mesh;
+      const geo = mesh.geometry.clone();
+      geo.applyMatrix4(mesh.matrixWorld);
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox!;
+      const k = JAR_H / (bb.max.y - bb.min.y);
+      geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+      geo.scale(k, k, k);
+      // Split by triangle: the lid is everything whose centre is above LID_CUT.
+      const pos = geo.getAttribute('position');
+      const idx = geo.index ? (geo.index.array as ArrayLike<number>) : Array.from({ length: pos.count }, (_, i) => i);
+      const bodyIdx: number[] = [];
+      const lidIdx: number[] = [];
+      for (let i = 0; i < idx.length; i += 3) {
+        const cy = (pos.getY(idx[i]) + pos.getY(idx[i + 1]) + pos.getY(idx[i + 2])) / 3;
+        (cy > JAR_H * LID_CUT ? lidIdx : bodyIdx).push(idx[i], idx[i + 1], idx[i + 2]);
+      }
+      const part = (list: number[]) => {
+        const g = geo.clone();
+        g.setIndex(list);
+        return g;
+      };
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
+      const bodyMat = mat.clone();
+      bodyMat.clippingPlanes = [this.clip];
+      bodyMat.side = THREE.DoubleSide; // the cut edge shows the inside wall, not a hole
+      this.body = new THREE.Mesh(part(bodyIdx), bodyMat);
+      const lid = new THREE.Mesh(part(lidIdx), mat);
+      lid.position.y = -JAR_H * 0.95; // the lid group sits at 0.95 H when closed
+      for (const o of this.procedural) o.visible = false;
+      this.fill.visible = false;
+      this.procedural.forEach((o) => o.removeFromParent());
+      this.lid.add(lid);
+      this.jar.add(this.body);
+      // The model's ghee fills the jar wall to wall.
+      this.surface.scale.setScalar(1.06);
+    }));
+
     // The stream is built every frame as a tube along a falling arc (like the milk pour): it starts
     // inside the ladle's bowl, so the bowl hides its start, rolls over the lip as a wider ribbon and
     // thins as it falls. Viscous ghee: slow, smooth, glossy.
@@ -227,6 +293,17 @@ export class GheePour {
     this.fill.position.y = level / 2 + 0.002;
     this.fill.visible = this.surface.visible = fillT > 0.005;
     this.surface.position.y = level + 0.0025;
+    if (this.body) {
+      // Show the model's body (glass full of ghee) below the level; once full it reaches the lid.
+      this.fill.visible = false;
+      this.surface.visible = fillT > 0.005 && fillT < 0.999;
+      const shown = fillT >= 0.999 ? JAR_H * LID_CUT + 0.002 : level;
+      this.body.visible = fillT > 0.005;
+      this.jar.updateMatrixWorld(true);
+      const up = new THREE.Vector3(0, 1, 0).transformDirection(this.jar.matrixWorld);
+      const at = this.jar.localToWorld(new THREE.Vector3(0, shown, 0));
+      this.clip.setFromNormalAndCoplanarPoint(up.negate(), at);
+    }
 
     // Ladle: in from the top right, tips over the jar, tips back and leaves.
     const enter = easeOut(seg(t, 0.08, 0.22));

@@ -1,6 +1,7 @@
 'use client';
 
 import { flyToBasket } from '@/lib/basket-fly';
+import { afterLoadingScreen } from '@/lib/model-queue';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
@@ -11,7 +12,8 @@ import { useBasket } from '../Basket';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-// The WebGL shelf loads on the client only, after the page; a plain list stands in until then.
+// The WebGL shelf mounts after the loading screen, once the section is within a few screens; its
+// models are downloaded in the background by ModelPrefetch before that. A plain field stands in.
 const DairyShelf = dynamic(() => import('../three/DairyShelf'), {
   ssr: false,
   loading: () => <div className="shelf-fallback" aria-hidden="true" />,
@@ -32,6 +34,18 @@ export function Shop() {
   const [added, setAdded] = useState(false);
   const [compact, setCompact] = useState(false);
   const { add, open } = useBasket();
+  const [mount3d, setMount3d] = useState(false);
+
+  useEffect(() => {
+    let io: IntersectionObserver | null = null;
+    afterLoadingScreen(() => {
+      const el = sectionRef.current;
+      if (!el) return;
+      io = new IntersectionObserver(([e]) => e.isIntersecting && setMount3d(true), { rootMargin: '250% 0px' });
+      io.observe(el);
+    });
+    return () => io?.disconnect();
+  }, []);
 
   const product = catalog.find((p) => p.id === selectedId) ?? null;
   const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[product.variants.length > 2 ? 1 : 0] ?? null;
@@ -81,7 +95,11 @@ export function Shop() {
     <section ref={sectionRef} className="section shelf" id="shop" aria-labelledby="shelf-title">
       <div className="shelf-stage">
         <div className="shelf-canvas">
-          <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} />
+          {mount3d ? (
+            <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} />
+          ) : (
+            <div className="shelf-fallback" aria-hidden="true" />
+          )}
         </div>
         <div className="shelf-shade" aria-hidden="true" />
 

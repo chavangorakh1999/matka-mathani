@@ -133,3 +133,5 @@ Phones get the same models with a lower pixel ratio. Reduced motion skips every 
 ## Removed
 
 - `milk-crown-splash.glb`: taken out of the seam transitions, the chapter 3 pour and the loading screen at the owner's request (it looked inconsistent wherever it appeared). The plans above that mention it are void; the pours keep their drops and ripples.
+- Product models in (milk bottle, chaas, ghee jar, makkhan dish, dolchi) and the rack; paneer still procedural. The ghee jar also replaced the coded jar in the chapter 6 pour. The rack is stretched 1.5x wider than tall to hold three products a shelf, so its end posts read chunky up close.
+- Loading: models download after the loading screen, in page order (`lib/model-queue.ts`).
