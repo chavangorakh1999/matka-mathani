@@ -105,3 +105,27 @@ A small round woven wicker shopping basket with a curved handle, natural cane co
 ```
 A friendly stylised brown and white Indian cow with curved horns and a small brass bell on a red cord around her neck, standing, calm expression, rounded soft shapes like an animated film character. Stylised 3D character render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, three-quarter view, whole body visible, no text, no shadow.
 ```
+
+## Real sizes (mm)
+
+Approximate real-world sizes so the models sit at the right scale against each other. The site scales each model to these heights, so the generator's own units don't matter; if the tool asks, use millimetres.
+
+| File | Size (mm) | Smaller pack |
+| --- | --- | --- |
+| milk-bottle.glb (1 L) | 255 tall, 90 diameter, cap 42 | 500 ml: 200 × 72 |
+| dahi-matka.glb (1 kg) | 120 tall, 140 belly, 90 mouth | 400 g: 95 × 110 |
+| makkhan-dish.glb (500 g) | 150 diameter, 70 tall with butter | 200 g: 120 × 55 |
+| chaas-bottle.glb (1 L) | 220 tall, 95 diameter | 250 ml: 140 × 62 |
+| ghee-jar.glb (1 L) | 160 tall, 110 diameter, lid 85 | 500 ml: 125 × 90; 250 ml: 100 × 72 |
+| ghee-dolchi.glb (1 L) | 170 tall without handle, 120 diameter | 2 L: 210 × 140; 5 L: 290 × 190 |
+| paneer-board.glb (500 g) | block 120 × 90 × 45, board 180 × 130 × 15 | 200 g block: 90 × 70 × 35 |
+| rack.glb | 1000 wide, 1200 tall, 300 deep, shelves 400 apart | |
+| brass-bucket.glb (5 L) | 200 tall, 230 rim diameter, handle up 350 overall | |
+| clay-handi.glb | 180 tall, 260 belly, 170 mouth | |
+| clay-handi-lid.glb | 185 diameter, 50 tall with knob | |
+| mathani.glb | 900 long, head 90 diameter, rod 30 | |
+| brass-ladle.glb | 380 long, bowl 85 diameter, 40 deep | |
+| milk-crown-splash.glb | 120 diameter, 90 tall | |
+| ghee-pour-stream.glb | 250 long, 12 thick | |
+| wicker-basket.glb | 280 diameter, 160 tall, 300 with handle | |
+| gauri.glb | 1300 tall at the shoulder, 2100 long, 600 wide | |
