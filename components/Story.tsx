@@ -217,12 +217,31 @@ export function Story({ id, label, chapters, exitField }: Props) {
     };
   }, [reduced]);
 
+  // Off screen (past the story, or before it on a jump), the WebGL stage and the particles stop.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      glRef.current?.setActive(e.isIntersecting);
+      if (e.isIntersecting) particlesRef.current?.start();
+      else particlesRef.current?.stop();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [gl, reduced]);
+
   // One ScrollTrigger maps scroll to story position; storyState() says what each layer does.
   useGSAP(
     () => {
       if (reduced) return;
       const baseColor = cssVar('--scene-base');
       const exitColor = cssVar(`--field-${exitField}`);
+
+      // The header's progress line reads --story-progress; set on the header only, so a scroll frame
+      // restyles the header and not the whole document.
+      const header = document.querySelector<HTMLElement>('.site-header');
+      // Chapters that were on screen last frame: off-screen chapters are skipped, after one last write.
+      const wasOn: boolean[] = chapters.map(() => true);
 
       const render = (progress: number) => {
         const st = storyState(progress * total, lengths, seams);
@@ -231,7 +250,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
 
         stage.style.backgroundColor = mixHex(baseColor, exitColor, st.exit);
         // The header draws its story progress line from this.
-        document.documentElement.style.setProperty('--story-progress', String(progress));
+        header?.style.setProperty('--story-progress', String(progress));
 
         // WebGL: which chapter is on screen, and during a seam which one is arriving.
         if (glRef.current) {
@@ -278,10 +297,14 @@ export function Story({ id, label, chapters, exitField }: Props) {
         }
 
         st.chapters.forEach((c, i) => {
+          const on = c.visible > 0.001 || c.text > 0.001 || (i === 0 && c.leave < 0.999);
+          if (!on && !wasOn[i]) return;
+          wasOn[i] = on;
           // Frames crossfade between chapters; each chapter slowly pushes in.
           const opacity = i === 0 ? 1 : c.enter;
           const canvas = canvasRefs.current[i];
-          if (canvas) gsap.set(canvas, { opacity, scale: 1 + 0.07 * c.drift });
+          // With the WebGL stage the 2D canvases are unused.
+          if (canvas && !glRef.current) gsap.set(canvas, { opacity, scale: 1 + 0.07 * c.drift });
           const glow = ambientRefs.current[i];
           if (glow) glow.style.opacity = String(opacity);
           const ch = chapters[i];

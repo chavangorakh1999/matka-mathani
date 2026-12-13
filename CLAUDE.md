@@ -60,6 +60,15 @@ The story follows "Composition of the story" in `design-system/README.md`: one c
 
 Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, so on large or retina screens they are upscaled. Regenerate at 1080p or upscale the videos before extracting frames for a sharper picture. Matching the last frame of one chapter to the first of the next makes the crossfades read as one camera move.
 
+## Performance rules
+
+- Nothing draws off screen: the story stage (`StoryGL.setActive`) and particles stop when the story section leaves the viewport; the shelf (`active` → `frameloop`) and Gauri stop when their sections do.
+- The story draws only when something changed (scroll view, resize, pointer drift settling, a frame arriving for a chapter on screen, a pour playing). Gauri draws on demand at 30 fps.
+- Per scroll frame, the story touches only chapters on screen (plus one last write as one leaves), and `--story-progress` is set on the header, not the document root.
+- No `backdrop-filter` over anything that animates (it re-blurs every frame); use solid or translucent fills.
+- DPR is capped at 1.5 for the R3F scenes; one shadow-casting light at most per scene, the rack does not cast.
+- Measure with `perf` style runs (CPU time per second of scrolling and idle) before and after a change.
+
 ## Rules
 
 - People appear only as hands, arms or backs; no faces. The cow mascot (working name Gauri) keeps the same brown-and-white markings, curved horns and brass bell in every chapter.

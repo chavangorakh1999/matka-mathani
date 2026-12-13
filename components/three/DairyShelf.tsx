@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { catalog, type Product, type Variant } from '@/lib/catalog';
 import { DairyModel } from './DairyModels';
@@ -47,6 +47,8 @@ export type ShelfProps = {
   /** Reports which product the camera is passing, for the caption. */
   onPassing?: (id: string) => void;
   compact: boolean;
+  /** False while the section is off screen: the scene stops drawing. */
+  active?: boolean;
 };
 
 // Floor level: the bottom of the rack model when its shelves sit at SHELF_Y.
@@ -73,7 +75,7 @@ function RackModel() {
     s.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
-        m.castShadow = true;
+        m.castShadow = false; // its shadow on the wall cost a full extra pass of the biggest mesh
         m.receiveShadow = true;
       }
     });
@@ -315,13 +317,13 @@ function Rig({ progress, selected, onPassing, compact, dim }: { progress: Mutabl
   );
 }
 
-export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact }: ShelfProps) {
+export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true }: ShelfProps) {
   const splash = useRef<SplashApi | null>(null);
   const dim = useRef(0);
   const items = ORDER.map((id) => catalog.find((p) => p.id === id)!);
 
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 1.7, 11.5], fov: 34 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onPointerMissed={() => undefined}>
+    <Canvas shadows frameloop={active ? 'always' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 1.7, 11.5], fov: 34 }} gl={{ antialias: true, alpha: false }} aria-hidden="true" onPointerMissed={() => undefined}>
       <color attach="background" args={['#efe4cf']} />
       <Rig progress={progress} selected={selected} onPassing={onPassing} compact={compact} dim={dim} />
       <Rack />
@@ -340,8 +342,7 @@ export default function DairyShelf({ progress, selected, variant, onPick, onPass
         />
       ))}
       <Splashes ref={splash} />
-      <ContactShadows position={[0, FLOOR_Y + 0.01, 0.6]} opacity={0.3} scale={14} blur={2.5} far={3} />
-      <Environment resolution={256}>
+      <Environment resolution={128}>
         <Lightformer form="rect" intensity={2.6} color="#ffd9a8" position={[-5, 3, 3]} scale={[4, 6, 1]} />
         <Lightformer form="rect" intensity={1} color="#fff4e6" position={[5, 2, 4]} scale={[3, 4, 1]} />
         <Lightformer form="ring" intensity={1.6} color="#ffe2b8" position={[0, 6, 2]} scale={4} />

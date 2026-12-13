@@ -45,7 +45,12 @@ export class Particles {
     this.canvas.height = Math.round(rect.height * this.dpr);
   }
 
+  private running = false;
+
   start() {
+    if (this.running) return;
+    this.running = true;
+    this.last = 0;
     this.resize();
     const tick = (t: number) => {
       const dt = Math.min(0.05, (t - (this.last || t)) / 1000);
@@ -57,6 +62,7 @@ export class Particles {
   }
 
   stop() {
+    this.running = false;
     cancelAnimationFrame(this.raf);
   }
 

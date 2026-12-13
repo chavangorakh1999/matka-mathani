@@ -11,6 +11,14 @@ const GauriScene = dynamic(() => import('../three/GauriScene'), { ssr: false });
 export function Closing() {
   const ref = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -25,7 +33,7 @@ export function Closing() {
     <>
       <section ref={ref} className="section closing field-night" aria-labelledby="closing-title">
         <p className="ghost-word" aria-hidden="true">Kal</p>
-        <div className="closing-gauri" aria-hidden="true">{near && <GauriScene />}</div>
+        <div className="closing-gauri" aria-hidden="true">{near && <GauriScene active={onScreen} />}</div>
         <div className="closing-band">
           <div>
             <h2 className="section-title" id="closing-title">

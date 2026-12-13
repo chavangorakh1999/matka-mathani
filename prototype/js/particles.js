@@ -18,6 +18,7 @@ export class Particles {
         this.cleared = true;
         /** Horizontal centre of the action (0..1), where steam and embers rise from. */
         this.focusX = 0.64;
+        this.running = false;
         this.ctx = canvas.getContext('2d');
         for (const m of MODES) {
             this.weights[m] = 0;
@@ -39,6 +40,10 @@ export class Particles {
         this.canvas.height = Math.round(rect.height * this.dpr);
     }
     start() {
+        if (this.running)
+            return;
+        this.running = true;
+        this.last = 0;
         this.resize();
         const tick = (t) => {
             const dt = Math.min(0.05, (t - (this.last || t)) / 1000);
@@ -49,6 +54,7 @@ export class Particles {
         this.raf = requestAnimationFrame(tick);
     }
     stop() {
+        this.running = false;
         cancelAnimationFrame(this.raf);
     }
     spawn(m, initial = false) {

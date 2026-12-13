@@ -35,6 +35,7 @@ export function Shop() {
   const [compact, setCompact] = useState(false);
   const { add, open } = useBasket();
   const [mount3d, setMount3d] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
 
   useEffect(() => {
     let io: IntersectionObserver | null = null;
@@ -45,6 +46,15 @@ export function Shop() {
       io.observe(el);
     });
     return () => io?.disconnect();
+  }, []);
+
+  // The 3D shelf draws only while the section is on screen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   const product = catalog.find((p) => p.id === selectedId) ?? null;
@@ -96,7 +106,7 @@ export function Shop() {
       <div className="shelf-stage">
         <div className="shelf-canvas">
           {mount3d ? (
-            <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} />
+            <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} />
           ) : (
             <div className="shelf-fallback" aria-hidden="true" />
           )}

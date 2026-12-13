@@ -1,7 +1,7 @@
 'use client';
 
-import { Suspense, useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -23,7 +23,6 @@ function Gauri() {
     s.position.multiplyScalar(k);
     s.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) m.castShadow = true;
     });
     const h = new THREE.Group();
     h.add(s);
@@ -42,13 +41,24 @@ function Gauri() {
   return <primitive object={holder} />;
 }
 
-export default function GauriScene() {
+/** She only breathes and turns: 30 frames a second is plenty, so the scene draws on demand at 30 fps. */
+function Ticker({ fps = 30 }: { fps?: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const id = window.setInterval(() => invalidate(), 1000 / fps);
+    return () => window.clearInterval(id);
+  }, [invalidate, fps]);
+  return null;
+}
+
+export default function GauriScene({ active = true }: { active?: boolean }) {
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 1.0, 3.6], fov: 30 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
+    <Canvas frameloop={active ? 'demand' : 'never'} dpr={[1, 1.5]} camera={{ position: [0, 1.0, 3.6], fov: 30 }} gl={{ antialias: true, alpha: true }} aria-hidden="true">
       {/* Evening: a cool moon key and a warm lantern from the side */}
       <ambientLight intensity={0.35} color="#c9d6ff" />
-      <directionalLight position={[3, 4, 3]} intensity={1.4} color="#cfdcff" castShadow shadow-mapSize={[1024, 1024]} />
+      <directionalLight position={[3, 4, 3]} intensity={1.4} color="#cfdcff" />
       <pointLight position={[-2.2, 1.2, 1.6]} intensity={6} distance={6} color="#ffb766" />
+      {active && <Ticker />}
       <Environment resolution={128}>
         <Lightformer form="rect" intensity={1.4} color="#ffd0a0" position={[-4, 2, 2]} scale={[3, 4, 1]} />
         <Lightformer form="rect" intensity={0.8} color="#bccdff" position={[4, 3, 2]} scale={[3, 4, 1]} />
@@ -56,8 +66,9 @@ export default function GauriScene() {
       <group position={[0, -0.55, 0]}>
         <Suspense fallback={null}>
           <Gauri />
+          {/* Rendered for the first frames only: she turns and breathes in place. */}
+          <ContactShadows frames={20} position={[0, 0.001, 0]} opacity={0.45} scale={4} blur={2.4} far={1.5} color="#000814" />
         </Suspense>
-        <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={4} blur={2.4} far={1.5} color="#000814" />
       </group>
     </Canvas>
   );

@@ -35,7 +35,7 @@ function Basket() {
 
 export default function BasketSpin() {
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 0.4, 4], fov: 30 }} gl={{ alpha: true, antialias: true }} aria-hidden="true">
+    <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.4, 4], fov: 30 }} gl={{ alpha: true, antialias: true }} aria-hidden="true">
       <ambientLight intensity={0.5} />
       <directionalLight position={[-2, 3, 3]} intensity={1.5} color="#fff1dc" />
       <Environment resolution={64}>

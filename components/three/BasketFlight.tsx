@@ -178,7 +178,7 @@ export default function BasketFlight() {
   if (!flight) return null;
   return (
     <div className="basket-flight" aria-hidden="true">
-      <Canvas orthographic dpr={[1, 2]} gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 0] }}>
+      <Canvas orthographic dpr={[1, 1.5]} gl={{ antialias: true, alpha: true }} camera={{ position: [0, 0, 0] }}>
         <PixelCamera />
         <ambientLight intensity={0.5} />
         <directionalLight position={[-300, 600, 800]} intensity={1.6} color="#fff1dc" />

@@ -187,6 +187,11 @@ export class StoryGL {
   private mouse = new THREE.Vector2();
   private mouseTarget = new THREE.Vector2();
   private raf = 0;
+  // Draw only when something changed: the scroll view, the size, the pointer drift still settling, a
+  // frame arriving for a chapter on screen, or a 3D pour playing. Off screen, the loop stops.
+  private dirty = true;
+  private active = true;
+  private looping = false;
   private start = performance.now();
   private cancelled = false;
   private requested = new Set<number>();
@@ -196,6 +201,7 @@ export class StoryGL {
   private lastDraw = performance.now();
   private onPointer = (e: PointerEvent) => {
     this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    this.dirty = true;
   };
 
   static supported() {
@@ -268,6 +274,7 @@ export class StoryGL {
         img.decoding = 'async';
         img.onload = () => {
           if (!this.cancelled) this.images[index][i] = img;
+          if (this.view && (index === this.view.a || index === this.view.b)) this.dirty = true;
           loaded += 1;
           onProgress(loaded, ch.count);
           resolve();
@@ -292,18 +299,44 @@ export class StoryGL {
     const h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     (this.material.uniforms.uRes.value as THREE.Vector2).set(w, h);
+    this.dirty = true;
   }
 
   set(view: GLView) {
     this.view = view;
+    this.dirty = true;
   }
 
-  startLoop() {
+  /** Pauses the loop while the story is off screen; resuming redraws once. */
+  setActive(on: boolean) {
+    if (this.active === on) return;
+    this.active = on;
+    this.dirty = true;
+    if (on && this.looping) this.schedule();
+    if (!on) cancelAnimationFrame(this.raf);
+  }
+
+  private schedule() {
+    cancelAnimationFrame(this.raf);
     const tick = () => {
+      if (!this.active) return;
       this.raf = requestAnimationFrame(tick);
+      const v = this.view;
+      const settling = this.mouse.distanceToSquared(this.mouseTarget) > 1e-6;
+      const playing = Boolean(v?.pour || v?.ghee);
+      if (!this.dirty && !settling && !playing) {
+        this.lastDraw = performance.now();
+        return;
+      }
+      this.dirty = false;
       this.draw();
     };
     this.raf = requestAnimationFrame(tick);
+  }
+
+  startLoop() {
+    this.looping = true;
+    if (this.active) this.schedule();
   }
 
   private image(ch: number, index: number) {
