@@ -108,3 +108,17 @@ Phones get the same models with a lower pixel ratio. Reduced motion skips every 
 4. Scene 4: shelf products and the crown splash on landing.
 5. Scene 1: the loading screen.
 6. Scenes 5 and 6: the basket and Gauri.
+
+## Where each model fits (3D around the video, not on it)
+
+| Model | Built | Fits next |
+| --- | --- | --- |
+| brass-bucket | chapter 3 pour | Process card 01 ("milked at dawn") turning on hover |
+| clay-handi | loading screen | the dahi matka on the shelf (with muslin and string); Process card for "set in clay" |
+| clay-handi-lid | loading screen | — |
+| milk-crown-splash | chapter 3 pour, loading screen | the peak of the milk seam (chapter 2 to 3), when the milk flood covers the screen; shelf landings for milk, chaas and dahi; the add-to-basket burst |
+| crown splash in gold (same model) | — | the peak of the gold seam (chapter 5 to 6); the ghee landing on the shelf |
+| brass-ladle + ghee-pour-stream | chapter 6 ghee pour | the ghee product card: picking ghee on the shelf ladles a little into the jar |
+| wicker-basket | — | the header basket button; the target of the add-to-basket flight; the empty basket drawer |
+| gauri | — | the closing band beside "Kal subah", following the pointer; the empty basket drawer; the 404 page |
+| product packs (waiting) | — | the shelf; the product card; the lab report section (the tested batch's jar turning beside its results); basket drawer thumbnails |
