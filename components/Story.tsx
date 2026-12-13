@@ -45,6 +45,8 @@ export type StoryChapter = {
   seam?: number;
   /** A real 3D pour (WebGL) into a pot in this chapter's first frame, played over its `intro`. */
   pour3d?: { model: string; mouth: [number, number]; mouthWidth: number };
+  /** Play the 3D ghee pour into the jar over this chapter's `outro`, in front of its softened last frame. */
+  gheePour3d?: boolean;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -131,6 +133,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
           boxAspect: desktop ? 16 / 9 : 9 / 16,
           transition: c.transition ?? 'fade',
           pour: c.pour3d,
+          gheePour: c.gheePour3d,
         };
       }),
       cssVar('--scene-base') || '#1c120b',
@@ -250,8 +253,19 @@ export function Story({ id, label, chapters, exitField }: Props) {
             const t = Math.min(1, Math.max(0, (bridge - 0.3) / 0.7));
             if (pc.visible > 0.001) pour = { chapter: pourIdx, t };
           }
+          // The ghee pour: over the outro, holding its last pose while the story exits.
+          const gIdx = chapters.findIndex((c) => c.gheePour3d && c.outro);
+          let ghee: GLView['ghee'];
+          if (gIdx >= 0) {
+            const gc = st.chapters[gIdx];
+            const outro = chapters[gIdx].outro!;
+            const t = gc.frame >= 1 - outro.share ? splitFrame(gc.frame, undefined, outro).bridge : 0;
+            const shown = gIdx === st.chapters.length - 1 ? 1 - st.exit : gc.visible;
+            if (t > 0 && shown > 0.001) ghee = { t: Math.max(t, 0.0001), veil: Math.min(1, t / 0.14) };
+          }
           const view: GLView = {
             pour,
+            ghee,
             a,
             b,
             mix: b !== a ? st.chapters[b].enter : 0,

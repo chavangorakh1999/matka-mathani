@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { MilkPour } from './pour3d';
+import { GheePour } from './ghee3d';
 
 export type GLTransition = 'fade' | 'milk' | 'smoke' | 'swirl' | 'gold';
 const KIND: Record<GLTransition, number> = { fade: 0, milk: 1, smoke: 2, swirl: 3, gold: 4 };
@@ -30,6 +31,8 @@ export type GLChapter = {
   transition: GLTransition;
   /** A 3D pour into a pot in this chapter's first frame (pot mouth in frame-box coordinates, 0..1). */
   pour?: { model: string; mouth: [number, number]; mouthWidth: number };
+  /** The 3D ghee pour into a jar, played in front of this chapter's softened last frame. */
+  gheePour?: boolean;
 };
 
 /** What the stage shows this frame, from storyState(). */
@@ -43,6 +46,8 @@ export type GLView = {
   driftB: number;
   /** The 3D pour: which chapter, and its progress 0..1 (0 or 1 = not on screen). */
   pour?: { chapter: number; t: number };
+  /** The ghee pour's progress (0 = not started) and how far the picture behind is softened. */
+  ghee?: { t: number; veil: number };
 };
 
 const pad = (n: number) => String(n).padStart(3, '0');
@@ -57,7 +62,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D uA0; uniform sampler2D uA1; uniform float uABlend; uniform vec4 uAMap; uniform vec4 uABox;
 uniform sampler2D uB0; uniform sampler2D uB1; uniform float uBBlend; uniform vec4 uBMap; uniform vec4 uBBox;
-uniform float uMix; uniform int uKind; uniform vec3 uEdge;
+uniform float uMix; uniform int uKind; uniform vec3 uEdge; uniform float uVeil;
 uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform vec3 uBase;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -73,8 +78,9 @@ float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a
 vec3 chapter(sampler2D t0, sampler2D t1, float blend, vec4 map, vec4 box, vec2 s, vec2 offset) {
   vec2 uv = s * map.xy + map.zw + offset;
   vec2 b = s * box.xy + box.zw;
-  vec3 c0 = texture2D(t0, vec2(uv.x, 1.0 - uv.y)).rgb;
-  vec3 c1 = texture2D(t1, vec2(uv.x, 1.0 - uv.y)).rgb;
+  // uVeil softens the picture (a blurrier mip) when a 3D scene plays in front of it.
+  vec3 c0 = texture2D(t0, vec2(uv.x, 1.0 - uv.y), uVeil * 4.5).rgb;
+  vec3 c1 = texture2D(t1, vec2(uv.x, 1.0 - uv.y), uVeil * 4.5).rgb;
   vec3 frame = mix(c0, c1, blend);
   vec2 au = clamp((s - 0.5) * 0.76 + 0.5, 0.0, 1.0);
   vec3 amb = texture2D(t0, vec2(au.x, 1.0 - au.y), 7.0).rgb;
@@ -155,6 +161,9 @@ void main() {
   col *= 1.0 - shade;
   col = mix(col, liqCol, liq * 0.96) + edgeGlow;
 
+  // Behind a 3D scene: dimmer and warmer, so the props read in front of it.
+  col = mix(col, col * vec3(0.62, 0.5, 0.4), uVeil * 0.75);
+
   // Warm light leak from the top-left window side, vignette, grain.
   float leak = smoothstep(0.9, 0.0, length((s - vec2(-0.05, -0.1)) * vec2(1.0, 1.4)));
   col += vec3(1.0, 0.62, 0.28) * leak * (0.06 + 0.08 * seam);
@@ -183,6 +192,7 @@ export class StoryGL {
   private requested = new Set<number>();
   private blank: THREE.DataTexture;
   private pour: MilkPour | null = null;
+  private ghee: GheePour | null = null;
   private lastDraw = performance.now();
   private onPointer = (e: PointerEvent) => {
     this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
@@ -233,7 +243,7 @@ export class StoryGL {
       uniforms: {
         uA0: { value: this.slots[0].tex }, uA1: { value: this.slots[1].tex }, uABlend: { value: 0 }, uAMap: { value: v4() }, uABox: { value: v4() },
         uB0: { value: this.slots[2].tex }, uB1: { value: this.slots[3].tex }, uBBlend: { value: 0 }, uBMap: { value: v4() }, uBBox: { value: v4() },
-        uMix: { value: 0 }, uKind: { value: 0 }, uEdge: { value: new THREE.Vector3(1, 1, 1) },
+        uMix: { value: 0 }, uKind: { value: 0 }, uEdge: { value: new THREE.Vector3(1, 1, 1) }, uVeil: { value: 0 },
         uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uMouse: { value: this.mouse },
         uBase: { value: new THREE.Color(base) },
       },
@@ -241,6 +251,7 @@ export class StoryGL {
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
     const withPour = chapters.find((c) => c.pour);
     if (withPour?.pour) this.pour = new MilkPour(this.renderer, withPour.pour.model);
+    if (chapters.some((c) => c.gheePour)) this.ghee = new GheePour(this.renderer);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
     this.resize();
   }
@@ -385,6 +396,7 @@ export class StoryGL {
     }
     const kind = v.b !== v.a ? this.chapters[v.b].transition : 'fade';
     u.uMix.value = v.b !== v.a ? v.mix : 0;
+    u.uVeil.value = v.ghee?.veil ?? 0;
     u.uKind.value = KIND[kind];
     const e = EDGE[kind];
     (u.uEdge.value as THREE.Vector3).set(e[0], e[1], e[2]);
@@ -413,6 +425,15 @@ export class StoryGL {
         this.renderer.render(this.pour.scene, this.pour.camera);
       }
     }
+    // 3D in front of the video: the ghee pour into the jar at the end of the story.
+    if (this.ghee) {
+      const W = this.canvas.clientWidth || window.innerWidth;
+      const H = this.canvas.clientHeight || window.innerHeight;
+      if (this.ghee.update(v.ghee?.t ?? 0, W, H, W < 768, dt, now / 1000)) {
+        this.renderer.clearDepth();
+        this.renderer.render(this.ghee.scene, this.ghee.camera);
+      }
+    }
   }
 
   destroy() {
@@ -422,6 +443,7 @@ export class StoryGL {
     this.slots.forEach((s) => s.tex.dispose());
     this.blank.dispose();
     this.pour?.dispose();
+    this.ghee?.dispose();
     this.material.dispose();
     this.renderer.dispose();
   }

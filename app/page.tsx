@@ -126,9 +126,12 @@ const chapters: StoryChapter[] = [
     field: 'ghee',
     // Gemini video, 1280x720: butter melting to gold, the camera pushes in on the kadhai.
     frames: { desktop: '/frames/ch6-desktop/frame_{n}.webp', count: 120, mobileFocusX: 0.6 },
+    // The ghee is ladled into a jar in front of the softened last frame, then the shop opens.
+    outro: { kind: 'pour-ghee', share: 0.5 },
+    gheePour3d: true,
     callouts: [
-      { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.15 },
-      { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.45 },
+      { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.1, until: 0.45 },
+      { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.25, until: 0.48 },
     ],
     particles: 'embers',
     ghostWord: 'Ghee',
@@ -140,7 +143,7 @@ const chapters: StoryChapter[] = [
       text: 'The makkhan is heated slowly in an iron kadhai until the water cooks off and it turns clear and golden, smelling of home.',
     },
     stat: { value: '25–30', unit: 'L', caption: 'of milk for one litre of ghee' },
-    length: 3,
+    length: 4.6,
   },
 ];
 
