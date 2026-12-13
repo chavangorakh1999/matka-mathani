@@ -135,3 +135,6 @@ export const findVariant = (id: string) => {
 };
 
 export const formatPrice = (rupees: number) => `₹${rupees.toLocaleString('en-IN')}`;
+
+/** A pack shot of a variant's pack (rendered from the shelf's 3D model), for places without 3D. */
+export const packImage = (model: ModelKind) => `/products/${model}.webp`;

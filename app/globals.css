@@ -495,8 +495,8 @@ a { color: inherit; }
 .drawer-empty p { margin: 0; color: var(--ink-muted); }
 .drawer-empty-title { font-family: var(--font-story); font-style: italic; font-size: 30px; color: var(--ink) !important; }
 .drawer-lines { flex: 1; overflow: auto; margin: 0; padding: var(--space-3) var(--space-6); list-style: none; }
-.drawer-line { display: grid; grid-template-columns: 40px 1fr auto; grid-template-areas: 'sw text total' 'sw step total'; gap: 4px var(--space-4); align-items: center; padding: var(--space-4) 0; border-bottom: 1px solid rgba(19, 38, 27, .08); }
-.drawer-swatch { grid-area: sw; width: 40px; height: 40px; border-radius: 12px; background: var(--liquid); box-shadow: inset 0 0 0 1px rgba(19, 38, 27, .18); }
+.drawer-line { display: grid; grid-template-columns: 56px 1fr auto; grid-template-areas: 'sw text total' 'sw step total'; gap: 4px var(--space-4); align-items: center; padding: var(--space-4) 0; border-bottom: 1px solid rgba(19, 38, 27, .08); }
+.drawer-thumb { grid-area: sw; width: 56px; height: 56px; border-radius: 14px; object-fit: contain; padding: 4px; background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--liquid) 45%, #fbf6ec), #f3ead8); box-shadow: inset 0 0 0 1px rgba(19, 38, 27, .1); }
 .drawer-line-text { grid-area: text; }
 .drawer-line-name { margin: 0; font: 600 15px/1.2 var(--font-sans); }
 .drawer-line-meta { margin: 2px 0 0; font: 400 13px/1.3 var(--font-sans); color: var(--ink-muted); }
@@ -562,4 +562,15 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .mathani-indicator { display: none; }
   .process .section-head { padding-right: 0; }
+}
+
+/* Product pictures where the 3D shelf isn't drawn (no WebGL, before it has loaded) */
+.shelf-fallback { background: linear-gradient(#cdbb99, #c2ad88 62%, #b99f75); }
+/* The whole rack (a still of the 3D scene) placed in the same free area the 3D camera fits it into. */
+.shelf-fallback-rack { position: absolute; background: url(/products/shelf.webp) center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+.shelf-card-img { display: block; width: 132px; height: 132px; margin: calc(-1 * var(--space-2)) 0 var(--space-2) calc(-1 * var(--space-2)); object-fit: contain; }
+@media (max-width: 767px) {
+  .shelf-card-img { width: 88px; height: 88px; float: right; margin: 0 0 0 var(--space-2); }
 }

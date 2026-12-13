@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { catalog, formatPrice } from '@/lib/catalog';
+import { catalog, formatPrice, packImage } from '@/lib/catalog';
 import { useBasket } from '../Basket';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -27,6 +27,19 @@ const DairyShelf = dynamic(() => import('../three/DairyShelf'), {
  * one (on the rack, or from the list, which is the keyboard path) and it flies to the front with its
  * details, sizes and price beside it.
  */
+/** The whole rack as a still picture, in the same free area the 3D camera fits it into: shown before
+ * the 3D shelf has mounted and wherever it can't be drawn. */
+function ShelfStill({ frame }: { frame: ShelfFrame }) {
+  return (
+    <div className="shelf-fallback" aria-hidden="true">
+      <div
+        className="shelf-fallback-rack"
+        style={{ left: `${frame.x0 * 100}%`, top: `${frame.y0 * 100}%`, width: `${(frame.x1 - frame.x0) * 100}%`, height: `${(frame.y1 - frame.y0) * 100}%` }}
+      />
+    </div>
+  );
+}
+
 export function Shop() {
   const sectionRef = useRef<HTMLElement>(null);
   const progress = useRef(0);
@@ -37,9 +50,12 @@ export function Shop() {
   const [compact, setCompact] = useState(false);
   const { add, open } = useBasket();
   const [mount3d, setMount3d] = useState(false);
+  // True once the 3D shelf is drawn: until then (or without WebGL) the card shows the pack shot.
+  const [shelfReady, setShelfReady] = useState(false);
   // The free part of the stage, measured from the text on top of it: the 3D camera fits the whole
   // rack inside it, so the rack is never cut off or covered.
   const frame = useRef<ShelfFrame>({ x0: 0.4, x1: 0.97, y0: 0.12, y1: 0.86 });
+  const [frameBox, setFrameBox] = useState<ShelfFrame>(frame.current);
   useEffect(() => {
     const measure = () => {
       const stage = sectionRef.current?.querySelector<HTMLElement>('.shelf-stage');
@@ -58,10 +74,12 @@ export function Shop() {
         const top = head ? head.bottom - S.top + gap : S.height * 0.22;
         const bottom = list ? list.top - S.top - gap : S.height * 0.8;
         frame.current = { x0: 0.03, x1: 0.97, y0: top / S.height, y1: bottom / S.height };
+        setFrameBox(frame.current);
       } else {
         const left = Math.max(head ? head.right : 0, list ? list.right : 0) - S.left + gap * 2;
         const bottom = passing ? passing.top - S.top - gap : S.height - 24;
         frame.current = { x0: left / S.width, x1: 0.985, y0: 84 / S.height, y1: bottom / S.height };
+        setFrameBox(frame.current);
       }
     };
     measure();
@@ -155,11 +173,11 @@ export function Shop() {
       <div className="shelf-stage">
         <div className="shelf-canvas">
           {mount3d ? (
-            <ThreeGuard fallback={<div className="shelf-fallback" aria-hidden="true" />}>
-              <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} frame={frame} />
+            <ThreeGuard fallback={<ShelfStill frame={frameBox} />}>
+              <DairyShelf progress={progress} selected={selectedId} variant={variant} onPick={pick} onPassing={setPassing} compact={compact} active={onScreen} frame={frame} onReady={() => setShelfReady(true)} />
             </ThreeGuard>
           ) : (
-            <div className="shelf-fallback" aria-hidden="true" />
+            <ShelfStill frame={frameBox} />
           )}
         </div>
         <div className="shelf-shade" aria-hidden="true" />
@@ -209,6 +227,10 @@ export function Shop() {
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
             </button>
+            {!shelfReady && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="shelf-card-img" src={packImage(variant.model)} alt="" width={132} height={132} decoding="async" />
+            )}
             <p className="chapter-micro">
               Chapter {product.from.chapter} · {product.from.step}
             </p>

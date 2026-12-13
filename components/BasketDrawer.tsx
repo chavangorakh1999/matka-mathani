@@ -3,7 +3,7 @@
 import { ThreeGuard } from './three/ThreeGuard';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
-import { formatPrice } from '@/lib/catalog';
+import { formatPrice, packImage } from '@/lib/catalog';
 import { useBasket } from './Basket';
 
 const BasketSpin = dynamic(() => import('./three/BasketSpin'), { ssr: false });
@@ -80,7 +80,8 @@ export function BasketDrawer() {
           <ul className="drawer-lines">
             {lines.map((l) => (
               <li key={l.variant.id} className="drawer-line" style={{ '--liquid': l.product.liquid } as React.CSSProperties}>
-                <span className="drawer-swatch" aria-hidden="true" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="drawer-thumb" src={packImage(l.variant.model)} alt="" width={56} height={56} loading="lazy" decoding="async" />
                 <div className="drawer-line-text">
                   <p className="drawer-line-name">{l.product.name}</p>
                   <p className="drawer-line-meta">

@@ -13,12 +13,15 @@
 
 const pad = (n: number) => String(n).padStart(3, '0');
 
-const AHEAD = 10; // frames decoded ahead of the one on screen
-const BEHIND = 4;
-const KEEP_AHEAD = 18; // decoded frames are kept this far before being closed
-const KEEP_BEHIND = 8;
+// Decode window, in the direction of travel: wide enough that a fast scroll still lands on decoded
+// frames (showing a stand-in frame, then the right one, reads as flicker). About 30 frames per
+// chapter on screen stay decoded (~110 MB on desktop, a third of that on phones).
+const AHEAD = 18; // frames decoded ahead of the one on screen, in the scroll direction
+const BEHIND = 6;
+const KEEP_AHEAD = 24; // decoded frames are kept this far before being closed
+const KEEP_BEHIND = 10;
 const FETCHES = 6;
-const DECODES = 2;
+const DECODES = 3;
 
 type Chapter = { pattern: string; count: number };
 
@@ -61,6 +64,7 @@ export class FrameStore {
     this.blobs = chapters.map((c) => new Array(c.count));
     this.bitmaps = chapters.map((c) => new Array(c.count));
     this.decoding = chapters.map(() => new Set());
+    if (typeof window !== 'undefined') (window as unknown as { __mmFrameStats: unknown }).__mmFrameStats = this.stats;
   }
 
   get frameSize() {
@@ -151,6 +155,9 @@ export class FrameStore {
    * Called each draw with the chapters on screen and their frame positions: decodes the window around
    * each, closes what fell outside it and every other chapter's frames (except their first).
    */
+  private lastCenter: number[] = [];
+  private dir: number[] = []; // last scroll direction through each chapter's frames: 1 forward, -1 back
+
   want(views: { ch: number; frame: number }[]) {
     const wanted: { ch: number; i: number; d: number }[] = [];
     for (let ch = 0; ch < this.chapters.length; ch++) {
@@ -158,16 +165,24 @@ export class FrameStore {
       const list = this.bitmaps[ch];
       const n = list.length;
       const c = v ? Math.round(v.frame) : -1;
+      // Scrolling up plays the frames backwards: the window then looks the other way.
+      if (v && this.lastCenter[ch] !== undefined && c !== this.lastCenter[ch]) this.dir[ch] = c < this.lastCenter[ch] ? -1 : 1;
+      if (v) this.lastCenter[ch] = c;
+      const back = this.dir[ch] === -1;
+      const keepLo = back ? KEEP_AHEAD : KEEP_BEHIND;
+      const keepHi = back ? KEEP_BEHIND : KEEP_AHEAD;
       for (let i = 1; i < n; i++) {
         const bmp = list[i];
         if (!bmp) continue;
-        if (!v || i < c - KEEP_BEHIND || i > c + KEEP_AHEAD) {
+        if (!v || i < c - keepLo || i > c + keepHi) {
           bmp.close();
           list[i] = undefined;
         }
       }
       if (!v) continue;
-      for (let i = Math.max(0, c - BEHIND); i <= Math.min(n - 1, c + AHEAD); i++) {
+      const lo = back ? AHEAD : BEHIND;
+      const hi = back ? BEHIND : AHEAD;
+      for (let i = Math.max(0, c - lo); i <= Math.min(n - 1, c + hi); i++) {
         if (!list[i] && this.blobs[ch][i] && !this.decoding[ch].has(i)) wanted.push({ ch, i, d: Math.abs(i - c) });
       }
     }
@@ -176,14 +191,24 @@ export class FrameStore {
     this.runDecodes();
   }
 
+  /** How often the exact frame was ready when drawn, versus a stand-in (read by tests via window). */
+  readonly stats = { exact: 0, standIn: 0 };
+
   /** The decoded frame nearest to `index` (the exact one when it is ready). */
   frame(ch: number, index: number): ImageBitmap | null {
     const list = this.bitmaps[ch];
     const n = list.length;
     const i = Math.max(0, Math.min(n - 1, Math.round(index)));
-    if (list[i]) return list[i]!;
+    if (list[i]) {
+      this.stats.exact += 1;
+      return list[i]!;
+    }
+    this.stats.standIn += 1;
+    // The nearest decoded frame, preferring the side just played (a frame from the past looks like a
+    // brief hold; one from ahead and then back again looks like a jump).
+    const back = this.dir[ch] === -1;
     for (let d = 1; d < n; d++) {
-      const img = list[i - d] ?? list[i + d];
+      const img = back ? (list[i + d] ?? list[i - d]) : (list[i - d] ?? list[i + d]);
       if (img) return img;
     }
     return null;

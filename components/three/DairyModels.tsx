@@ -479,6 +479,7 @@ const GLB: Partial<Record<ModelKind, GlbSpec>> = {
   jar: { url: '/models/ghee-jar.glb', size: 1.84, label: { title: 'Bilona ghee', sub: 'Cultured · hand-churned', y: 0.425, h: 0.3 } },
   butter: { url: '/models/makkhan-dish.glb', size: 2.05, fitWidth: true },
   dolchi: { url: '/models/ghee-dolchi.glb', size: 1.85 },
+  paneer: { url: '/models/paneer-board.glb', size: 1.9, fitWidth: true },
 };
 
 function GlbProduct({ spec }: { spec: GlbSpec }) {

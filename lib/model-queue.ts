@@ -48,6 +48,7 @@ export const MODEL_ORDER = [
   '/models/makkhan-dish.glb',
   '/models/chaas-bottle.glb',
   '/models/ghee-dolchi.glb',
+  '/models/paneer-board.glb',
   '/models/wicker-basket.glb', // add to basket
   '/models/gauri.glb', // the closing band
 ];

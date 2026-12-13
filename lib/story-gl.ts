@@ -169,7 +169,8 @@ void main() {
   col += vec3(1.0, 0.62, 0.28) * leak * (0.06 + 0.08 * seam);
   float vig = smoothstep(1.15, 0.35, length((s - 0.5) * vec2(1.1, 1.0)));
   col *= mix(0.72, 1.0, vig);
-  col += (hash(s * uRes + fract(uTime * 7.0)) - 0.5) * 0.035;
+  // Static grain: animated grain re-rolls every drawn frame and shimmers while scrolling.
+  col += (hash(s * uRes) - 0.5) * 0.035;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -379,7 +380,7 @@ export class StoryGL {
       const i = Math.floor(frame);
       const f = frame - i;
       const exact0 = this.frames.exact(ch, i);
-      const img0 = exact0 ?? this.frames.frame(ch, frame);
+      const img0 = exact0 ? (this.frames.stats.exact++, exact0) : this.frames.frame(ch, frame);
       // Blend into the next frame only when both neighbours are decoded.
       const img1 = f > 0.03 && exact0 ? this.frames.exact(ch, i + 1) : img0;
       this.bind(s0, img0, u[t0] as { value: THREE.Texture });

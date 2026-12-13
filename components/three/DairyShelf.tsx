@@ -52,6 +52,8 @@ export type ShelfProps = {
   active?: boolean;
   /** The free area of the canvas, measured from the page's text (Shop.tsx). */
   frame?: MutableRefObject<ShelfFrame>;
+  /** Called once the scene is warmed up and drawing. */
+  onReady?: () => void;
 };
 
 // Floor level: the bottom of the rack model when its shelves sit at SHELF_Y.
@@ -340,12 +342,12 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
 }
 
 /** Waits for every model on the shelf, then warms the scene up (shaders, textures) before it is seen. */
-function ModelsReady() {
+function ModelsReady({ onReady }: { onReady?: () => void }) {
   useGLTF(['/models/rack.glb', ...PACK_MODEL_URLS]);
-  return <Warmup />;
+  return <Warmup onWarm={onReady} />;
 }
 
-export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true, frame }: ShelfProps) {
+export default function DairyShelf({ progress, selected, variant, onPick, onPassing, compact, active = true, frame, onReady }: ShelfProps) {
   const splash = useRef<SplashApi | null>(null);
   const dim = useRef(0);
   const items = ORDER.map((id) => catalog.find((p) => p.id === id)!);
@@ -371,7 +373,7 @@ export default function DairyShelf({ progress, selected, variant, onPick, onPass
       ))}
       <Splashes ref={splash} />
       <Suspense fallback={null}>
-        <ModelsReady />
+        <ModelsReady onReady={onReady} />
       </Suspense>
       <Environment resolution={128}>
         <Lightformer form="rect" intensity={2.6} color="#ffd9a8" position={[-5, 3, 3]} scale={[4, 6, 1]} />
