@@ -76,7 +76,7 @@ export type PourTarget = {
  * A tube along `curve` whose radius follows `radius(u)`, flattened sideways by `flat` (a pour from a
  * wide lip is a ribbon at the top before it rounds up).
  */
-function taperedTube(curve: THREE.Curve<THREE.Vector3>, seg: number, radial: number, radius: (u: number) => number, flat: number) {
+export function taperedTube(curve: THREE.Curve<THREE.Vector3>, seg: number, radial: number, radius: (u: number) => number, flat: number) {
   const frames = curve.computeFrenetFrames(seg, false);
   const pos: number[] = [];
   const nor: number[] = [];
@@ -254,8 +254,9 @@ export class MilkPour {
     const enter = easeOut(seg(t, 0, 0.18));
     const tip = easeInOut(seg(t, 0.12, 0.26)) * (1 - easeInOut(seg(t, 0.72, 0.84)));
     const leave = easeInOut(seg(t, 0.8, 1));
-    const head = easeOut(seg(t, 0.22, 0.3));
-    const tail = easeInOut(seg(t, 0.7, 0.78));
+    // A falling liquid accelerates: the front and, when the pour stops, the tail both move as t squared.
+    const head = Math.pow(seg(t, 0.21, 0.31), 2);
+    const tail = Math.pow(seg(t, 0.7, 0.79), 2);
 
     // Lip sits up and to the right of the mouth while pouring; comes in from, and leaves to, the top right.
     const lip = new THREE.Vector3(0.1 * unit, 0.115 * unit, 0.04 * unit).add(mouth);
@@ -311,7 +312,10 @@ export class MilkPour {
       const r1 = 0.0055 * unit;
       const radius = (u: number) => {
         const along = a + (b - a) * u;
-        return THREE.MathUtils.lerp(r0, r1, Math.sqrt(along)) * (1 + Math.sin(along * 20 - time * 18) * 0.06);
+        // Round the ends off: a falling front narrows like a drop, a broken-off tail thins to a thread.
+        const front = b < 0.995 ? Math.min(1, Math.sqrt(Math.max(0, (1 - u) * 9))) : 1;
+        const back = a > 0.005 ? Math.min(1, Math.sqrt(Math.max(0, u * 7))) : 1;
+        return THREE.MathUtils.lerp(r0, r1, Math.sqrt(along)) * (1 + Math.sin(along * 20 - time * 18) * 0.06) * front * back;
       };
       this.stream.geometry.dispose();
       this.stream.geometry = taperedTube(sub, 48, 12, radius, 1.4);

@@ -10,9 +10,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { taperedTube } from './pour3d';
 
 const LADLE_URL = '/models/brass-ladle.glb';
-const STREAM_URL = '/models/ghee-pour-stream.glb';
 
 const JAR_H = 0.16;
 const JAR_R = 0.055;
@@ -87,7 +87,11 @@ export class GheePour {
   private ladlePivot = new THREE.Group(); // at the bowl's pouring lip
   private ladle: THREE.Object3D | null = null;
   private bowlGhee: THREE.Mesh;
-  private stream: THREE.Group | null = null; // top of the stream at the origin, length 1 m
+  private stream: THREE.Mesh;
+  private sheen: THREE.Mesh;
+  private mound: THREE.Mesh;
+  private rings: THREE.Mesh[] = [];
+  private bowlR = 0.04;
   private world = new THREE.Group(); // metres -> world units
   private ready = 0;
 
@@ -169,38 +173,36 @@ export class GheePour {
       const rimY = (box.max.y - box.min.y) * k * 0.62;
       const lipX = box.min.x * k;
       holder.position.set(-lipX, -rimY, 0);
+      this.bowlR = bowlR;
       this.bowlGhee.scale.setScalar(bowlR * 0.82);
       this.bowlGhee.position.set(-lipX + box.min.x * k + bowlR, -rimY + rimY * 0.85, 0);
       this.ladlePivot.add(holder, this.bowlGhee);
       this.ladle = holder;
       this.ready += 1;
     });
-    loader.load(STREAM_URL, (gltf) => {
-      // The stream model is 1 m tall with its coil at the bottom; recolour it as translucent ghee
-      // and hang it from its top so it can be stretched between the ladle and the jar.
-      const { holder, box } = normalise(gltf.scene);
-      holder.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.isMesh)
-          m.material = new THREE.MeshPhysicalMaterial({ color: '#e0951a', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.95, emissive: '#6e3a03', emissiveIntensity: 0.3 });
-      });
-      const h = box.max.y - box.min.y;
-      const w = box.max.x - box.min.x;
-      holder.position.y = -h; // top at the origin
-      const s = new THREE.Group();
-      s.add(holder);
-      s.userData = { h, w };
-      this.stream = s;
-      this.world.add(s);
-      this.ready += 1;
-    });
+    // The stream is built every frame as a tube along a falling arc (like the milk pour): it starts
+    // inside the ladle's bowl, so the bowl hides its start, rolls over the lip as a wider ribbon and
+    // thins as it falls. Viscous ghee: slow, smooth, glossy.
+    const streamMat = new THREE.MeshPhysicalMaterial({ color: '#e0951a', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#6e3a03', emissiveIntensity: 0.3, transparent: true, opacity: 0.96 });
+    this.stream = new THREE.Mesh(new THREE.BufferGeometry(), streamMat);
+    this.sheen = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: 0.45 }));
+    // Where it lands: a soft mound of ghee and rings spreading over the surface.
+    this.mound = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), streamMat);
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 8, 48), new THREE.MeshPhysicalMaterial({ color: '#f2a93a', roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.8 }));
+      r.rotation.x = -Math.PI / 2;
+      this.rings.push(r);
+      this.jar.add(r);
+    }
+    this.world.add(this.stream, this.sheen);
+    this.jar.add(this.mound);
   }
 
   /** Progress t (0..1) through the chapter's outro; hold the final pose after it while on screen. */
   update(t: number, W: number, H: number, compact: boolean, dt: number, time: number) {
     this.camera.aspect = W / H;
     this.camera.updateProjectionMatrix();
-    const on = this.ready >= 2 && t > 0;
+    const on = this.ready >= 1 && t > 0;
     this.scene.visible = on;
     if (!on) return false;
 
@@ -238,25 +240,63 @@ export class GheePour {
     this.ladlePivot.visible = enter > 0 && leave < 1;
     this.bowlGhee.visible = tip < 0.4 && t < 0.3;
 
-    // Stream: from the lip down to the ghee surface, growing from the top and breaking off at the end.
-    if (this.stream) {
-      const head = easeOut(seg(t, 0.27, 0.33));
-      const tail = easeInOut(seg(t, 0.68, 0.75));
-      this.ladlePivot.updateMatrixWorld(true);
-      const lipWorld = new THREE.Vector3();
-      this.ladlePivot.getWorldPosition(lipWorld);
-      const lipM = lipWorld.clone().divideScalar(unit);
-      const surfaceM = baseY + level;
-      const gap = Math.max(0.01, lipM.y - surfaceM);
-      const { h, w } = this.stream.userData as { h: number; w: number };
-      const len = gap * Math.max(0, head - tail);
-      this.stream.visible = len > 0.002;
-      // Thickness: about 14 mm across the falling thread (the coil at the bottom is wider).
-      const thick = 0.1 / w;
-      this.stream.scale.set(thick, len / h, thick);
-      this.stream.position.set(lipM.x - 0.002, lipM.y - gap * tail, 0.02);
-      this.stream.rotation.y = time * 1.5;
+    // Stream: from inside the bowl, over its lowest lip, falling in an arc into the jar. The front falls
+    // faster and faster; when the pour stops, the tail leaves the lip and falls in after it.
+    const head = Math.pow(seg(t, 0.26, 0.34), 2);
+    const tail = Math.pow(seg(t, 0.68, 0.77), 2);
+    this.ladlePivot.updateMatrixWorld(true);
+    const lipW = this.ladlePivot.localToWorld(new THREE.Vector3(0, 0, 0)).divideScalar(unit);
+    const insideW = this.ladlePivot.localToWorld(new THREE.Vector3(this.bowlR * 0.9, -this.bowlR * 0.35, 0)).divideScalar(unit);
+    const overW = this.ladlePivot.localToWorld(new THREE.Vector3(-0.006, -0.004, 0)).divideScalar(unit);
+    const landing = new THREE.Vector3(jarX + 0.004, baseY + level, 0.01);
+    const flowing = head > 0 && tail < 1 && this.ladle;
+    this.stream.visible = this.sheen.visible = Boolean(flowing);
+    if (flowing) {
+      const pts = [insideW, lipW, overW];
+      const N = 22;
+      for (let i = 1; i <= N; i++) {
+        const u = i / N;
+        const p = new THREE.Vector3(
+          THREE.MathUtils.lerp(overW.x, landing.x, 1 - Math.pow(1 - u, 2)),
+          THREE.MathUtils.lerp(overW.y, landing.y, u * u),
+          THREE.MathUtils.lerp(overW.z, landing.z, u),
+        );
+        p.x += Math.sin(u * 6 - time * 5) * 0.0012 * u;
+        pts.push(p);
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const a = tail;
+      const b = Math.max(a + 0.001, head);
+      const sub = new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => curve.getPoint(a + ((b - a) * i) / 23)));
+      const r0 = 0.011;
+      const r1 = 0.0045;
+      const radius = (u: number) => {
+        const along = a + (b - a) * u;
+        // Round the ends off: a falling front narrows like a drop, a broken-off tail thins to a thread.
+        const front = b < 0.995 ? Math.min(1, Math.sqrt(Math.max(0, (1 - u) * 9))) : 1;
+        const back = a > 0.005 ? Math.min(1, Math.sqrt(Math.max(0, u * 7))) : 1;
+        return THREE.MathUtils.lerp(r0, r1, Math.sqrt(along)) * (1 + Math.sin(along * 12 - time * 6) * 0.04) * front * back;
+      };
+      this.stream.geometry.dispose();
+      this.stream.geometry = taperedTube(sub, 56, 14, radius, 1.8);
+      this.sheen.geometry.dispose();
+      this.sheen.geometry = taperedTube(sub, 56, 6, (u) => radius(u) * 0.3, 1);
+      this.sheen.position.set(-0.0015, 0.001, 0.004);
     }
+    // Landing: a mound where the stream meets the ghee, rings spreading out while it pours.
+    const landed = head > 0.98 && tail < 0.98;
+    const moundK = landed ? 1 : 0;
+    this.mound.visible = landed;
+    this.mound.position.set(0.004, level + 0.0015, 0.01);
+    this.mound.scale.set(0.011 * moundK, 0.006 * moundK * (1 + Math.sin(time * 4) * 0.15), 0.011 * moundK);
+    this.rings.forEach((r, i) => {
+      const ph = (time * 0.6 + i / 3) % 1;
+      r.visible = landed;
+      r.position.set(0.004, level + 0.001, 0.01);
+      const rr = 0.008 + ph * (JAR_R * 0.8 - 0.008);
+      r.scale.set(rr, rr, rr * 0.5);
+      (r.material as THREE.MeshPhysicalMaterial).opacity = 0.7 * (1 - ph);
+    });
 
     // Lid drops on and twists shut; the label turns to the front.
     const drop = bounce(seg(t, 0.8, 0.9));
