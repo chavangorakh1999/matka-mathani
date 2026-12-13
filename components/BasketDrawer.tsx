@@ -25,6 +25,21 @@ export function BasketDrawer() {
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
+      // Keep Tab inside the open drawer: from the last control to the first and back.
+      if (e.key !== 'Tab') return;
+      const panel = closeRef.current?.closest('.drawer-panel');
+      if (!panel) return;
+      const items = [...panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -51,7 +66,7 @@ export function BasketDrawer() {
         {lines.length === 0 ? (
           <div className="drawer-empty">
             <div className="drawer-empty-basket" aria-hidden="true">{isOpen && motion && (
-              <ThreeGuard>
+              <ThreeGuard decorative>
                 <BasketSpin />
               </ThreeGuard>
             )}</div>

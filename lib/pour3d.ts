@@ -16,31 +16,10 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const easeOutBounce = (x: number) => {
-  const n = 7.5625;
-  const d = 2.75;
-  if (x < 1 / d) return n * x * x;
-  if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75;
-  if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375;
-  return n * (x -= 2.625 / d) * x + 0.984375;
-};
 
 // The pour uses the whole intro (a lid on the painted pot read badly over the video).
 const POUR_END = 1;
 
-/** Loads a model, centres it on x/z with its base at y = 0, and reports its width in model units. */
-function normalise(root: THREE.Object3D) {
-  const box = new THREE.Box3().setFromObject(root);
-  const c = box.getCenter(new THREE.Vector3());
-  root.position.set(-c.x, -box.min.y, -c.z);
-  const holder = new THREE.Group();
-  holder.add(root);
-  root.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.isMesh) m.frustumCulled = false;
-  });
-  return { holder, width: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) };
-}
 
 /** A soft round puff texture for steam. */
 function puffTexture() {

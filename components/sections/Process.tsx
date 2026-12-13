@@ -19,7 +19,7 @@ const steps = [
 
 export function Process() {
   return (
-    <section className="section process field-clay" aria-labelledby="process-title">
+    <section id="process" tabIndex={-1} className="section process field-clay" aria-labelledby="process-title">
       <div className="section-head">
         <p className="section-num" aria-hidden="true">01</p>
         <div>

@@ -156,6 +156,9 @@ export default function Home() {
         <SmoothScroll>
           <Preloader />
           <ModelPrefetch />
+          <a className="skip-link" href="#process">
+            Skip the story
+          </a>
           <SiteHeader />
           <main id="top">
             <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />

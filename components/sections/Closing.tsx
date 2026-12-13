@@ -13,6 +13,7 @@ export function Closing() {
   const ref = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
+  const [note, setNote] = useState('');
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -30,7 +31,7 @@ export function Closing() {
       <section ref={ref} className="section closing field-night" aria-labelledby="closing-title">
         <p className="ghost-word" aria-hidden="true">Kal</p>
         <div className="closing-gauri" aria-hidden="true">{near && (
-          <ThreeGuard>
+          <ThreeGuard decorative>
             <GauriScene active={onScreen} />
           </ThreeGuard>
         )}</div>
@@ -41,7 +42,16 @@ export function Closing() {
             </h2>
             <p className="section-lede">Get a note when a new batch is churned, and first pick of the small jars.</p>
           </div>
-          <form className="subscribe" onSubmit={(e) => e.preventDefault()}>
+          <form
+            className="subscribe"
+            onSubmit={(e) => {
+              e.preventDefault();
+              // No mailing list until the backend; say so plainly instead of pretending it was sent.
+              const input = e.currentTarget.querySelector('input');
+              setNote(`Thank you. ${input?.value ?? 'Your email'} is noted for the next batch (this concept site doesn't send mail yet).`);
+              e.currentTarget.reset();
+            }}
+          >
             <label htmlFor="email" className="choice-label">
               Email
             </label>
@@ -51,6 +61,9 @@ export function Closing() {
                 Notify me
               </button>
             </div>
+            <p className="subscribe-note" role="status" aria-live="polite">
+              {note}
+            </p>
           </form>
         </div>
       </section>

@@ -10,7 +10,6 @@ import { ClayPot, useClayPot } from './ClayPot';
 // base at y = 0 and is about 1.6–2 units tall. Labels are drawn on canvases in the site's fonts.
 
 const CLAY = '#b5653a';
-const CLAY_DARK = '#8c4524';
 const KHET = '#1f5a35';
 const CREAM = '#fbf6ec';
 

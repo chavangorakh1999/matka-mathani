@@ -42,7 +42,6 @@ Read these before building:
 | `public/models/clay-handi.glb` | Terracotta handi, Tripo (146 MB) optimised to 0.96 MB. Real size, 180 mm tall, 234 mm across. Used on the loading screen (`ClayPot.tsx`) and as the dahi matka on the shelf (`ClayMatka` in `DairyModels.tsx`: tinted down, set curd inside, a muslin cloth that follows the pot's measured outline with folds below the string; the procedural pot shows while it loads). |
 | `public/models/clay-handi-lid.glb` | Optimised; drops onto the pot on the loading screen. The milk crown splash model was removed everywhere (seams, chapter 3 pour, loading screen): it looked out of place. Don't bring it back. |
 | `public/models/brass-ladle.glb` | Optimised; used in the chapter 6 ghee pour. |
-| `public/models/ghee-pour-stream.glb` | Optimised; not used (stretching it looked cut, the stream is drawn as a tube instead). |
 | `public/models/gauri.glb` | Optimised; stands in the closing band (`components/three/GauriScene.tsx`), turning toward the pointer and breathing, loaded when the section comes near; skipped with reduced motion. |
 | `public/models/milk-bottle.glb`, `chaas-bottle.glb`, `ghee-jar.glb`, `makkhan-dish.glb`, `ghee-dolchi.glb` | Product models (Tripo, about 1 MB each), one mesh each with a blank cream label band. On the shelf via `GlbProduct` in `DairyModels.tsx` (the `GLB` table: size in shelf units, label band centre and height measured from the texture); the site prints its label over the band, twice around and squeezed to the band's proportions so it reads whole. Procedural packs show while they load. Paneer is still procedural (no model yet). |
 | `public/models/rack.glb` | The shelf's wooden rack: middle and bottom shelves matched to `SHELF_Y`, stretched to 10.3 wide; the floor moved up to its feet (`FLOOR_Y`). Shelves in code show while it loads. |
@@ -78,11 +77,12 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 - People appear only as hands, arms or backs; no faces. The cow mascot (working name Gauri) keeps the same brown-and-white markings, curved horns and brass bell in every chapter.
 - Hinglish (Roman script) for chapter titles and story lines; English for product, price and checkout text. No emoji, no exclamation marks.
 - Every claim (calf feeds first, hand-churned, milk per jar, organic) is placeholder until confirmed true for a real farm. No health or medical claims.
-- Accessibility: text contrast per the design system notes, visible focus rings, full keyboard use of the basket and checkout, reduced-motion fallback.
+- Accessibility: text contrast per the design system notes, visible focus rings, full keyboard use of the basket and checkout, reduced-motion fallback. A "Skip the story" link comes first; picking a product from the list moves focus into its card and putting it back returns it; the open drawer keeps Tab inside it; tap targets are at least 44px on phones.
 
 ## App structure
 
-- `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`.
+- `app/layout.tsx`: fonts via `next/font` (Anton, Mukta, Tiro Devanagari Hindi italic), `tokens.css` + `globals.css`, and share metadata (Open Graph and Twitter text; the images are `app/opengraph-image.jpg` / `twitter-image.jpg`, icons `app/icon.svg` / `apple-icon.png`). Set `NEXT_PUBLIC_SITE_URL` to the deployed address so share links are absolute.
+- `next.config.ts`: `/frames` and `/models` are cached for a week (stale-while-revalidate a month); rename a file if a change must show at once.
 - `app/tokens.css`: GENERATED from `design-system/tokens.json` by `npm run tokens`. Don't edit by hand.
 - `app/page.tsx`: preloader, header, the story (chapters 1 to 6: dawn, milking, slow boil, curd, bilona, ghee; all with video frames; the milk and gold pours have wider `seam`s), then sections 01 Process, 02 Dairy shelf (shop), 03 Lab report, 04 FAQ, the closing band, footer and the basket drawer.
 - `components/SiteHeader.tsx`: full-width header, transparent with cream text over the story (lime progress line from `--story-progress`, set by Story), solid milk-white after it; links, a basket button that opens the drawer, and a Shop link.
@@ -98,7 +98,7 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 - `lib/frame-sequence.ts`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling.
 - `prototype/`: a dependency-free copy of the page that loads the app's own `tokens.css` and `globals.css` and a generated JS copy of `lib/story-timeline.ts`, for checking layouts without installing anything (`python3 -m http.server 8765` from the repo root, open /prototype/).
 
-The app installs, type-checks and builds (`npm install && npm run build && npm start`) and was checked in headless Chromium with software WebGL. The `prototype/` copy predates the WebGL stage and still draws with 2D canvases.
+The app installs, type-checks, lints, tests and builds (`npm install && npm run lint && npm test && npm run build && npm start`; tests are `tests/*.test.ts` on Node's built-in runner, lint is ESLint 9 flat config in `eslint.config.mjs`) and was checked in headless Chromium with software WebGL. The `prototype/` copy predates the WebGL stage and still draws with 2D canvases.
 
 ## Status
 

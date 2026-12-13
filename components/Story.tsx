@@ -126,6 +126,8 @@ export function Story({ id, label, chapters, exitField }: Props) {
     const onChange = () => setDesktop(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
+    // chapters is static page data
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // WebGL stage: one Three.js shader draws every chapter and the transitions between them.

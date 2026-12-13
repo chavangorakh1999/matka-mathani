@@ -12,7 +12,7 @@ export function BasketFlightMount() {
   const [near, setNear] = useState(false);
   useEffect(() => mountEarly(document.getElementById('shop'), () => setNear(true)), []);
   return near ? (
-    <ThreeGuard>
+    <ThreeGuard decorative>
       <BasketFlight />
     </ThreeGuard>
   ) : null;

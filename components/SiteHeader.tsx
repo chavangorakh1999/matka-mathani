@@ -31,10 +31,15 @@ export function SiteHeader() {
   }, [count]);
   useEffect(() => {
     let timer = 0;
+    let fallback = 0;
     const onFly = () => {
       pending.current = true;
+      // No flight plays without WebGL or on low-memory devices: don't leave the count waiting.
+      window.clearTimeout(fallback);
+      fallback = window.setTimeout(() => pending.current && onLand(), 2200);
     };
     const onLand = () => {
+      window.clearTimeout(fallback);
       pending.current = false;
       setShown(latest.current);
       setBump(true);
@@ -47,6 +52,7 @@ export function SiteHeader() {
       window.removeEventListener(FLY, onFly);
       window.removeEventListener(LANDED, onLand);
       window.clearTimeout(timer);
+      window.clearTimeout(fallback);
     };
   }, []);
 

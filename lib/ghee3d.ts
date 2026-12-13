@@ -1,7 +1,7 @@
 // The ghee hand-off at the end of the story, played in front of the video rather than on it: as
 // chapter 6 ends, its last frame softens and dims behind (the shader's veil), a glass jar rises into
 // view, the brass ladle (public/models/brass-ladle.glb) comes in full of ghee, tips, and a glossy
-// golden stream (public/models/ghee-pour-stream.glb) runs into the jar as it fills; the ladle leaves,
+// golden stream (a tube drawn in code) runs into the jar as it fills; the ladle leaves,
 // the green lid drops and twists shut, and the jar holds the frame as the shop section rises.
 // Real sizes: the jar 160 mm tall (the generated model is 133 mm across), the ladle 380 mm long.
 // The jar is public/models/ghee-jar.glb, split in two: its lid (everything above LID_CUT) drops on

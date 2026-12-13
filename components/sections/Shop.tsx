@@ -86,14 +86,31 @@ export function Shop() {
     setAdded(false);
   }, []);
 
+  // Keyboard path: picking from the list moves focus into the card (its selected size), and putting the
+  // product back returns focus to the product's list button, so nobody has to hunt for either.
+  const focusCard = useRef(false);
+  const lastPicked = useRef<string | null>(null);
+  const putBack = useCallback(() => {
+    const card = document.querySelector('.shelf-card');
+    const hadFocus = Boolean(card?.contains(document.activeElement));
+    const id = lastPicked.current;
+    setSelectedId(null);
+    if (hadFocus && id) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.shelf-list button[data-id="${id}"]`)?.focus());
+  }, []);
+
   useEffect(() => {
     if (!selectedId) return;
+    lastPicked.current = selectedId;
+    if (focusCard.current) {
+      focusCard.current = false;
+      requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.shelf-card [role="radio"][aria-checked="true"]')?.focus());
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') putBack();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedId]);
+  }, [selectedId, putBack]);
 
   const passingProduct = catalog.find((p) => p.id === passing);
 
@@ -134,7 +151,11 @@ export function Shop() {
                 type="button"
                 className={selectedId === p.id ? 'is-on' : undefined}
                 aria-pressed={selectedId === p.id}
-                onClick={() => pick(p.id)}
+                data-id={p.id}
+                onClick={() => {
+                  focusCard.current = selectedId !== p.id;
+                  pick(p.id);
+                }}
                 style={{ '--liquid': p.liquid } as React.CSSProperties}
               >
                 <span className="shelf-dot" aria-hidden="true" />
@@ -146,8 +167,8 @@ export function Shop() {
         </ul>
 
         {product && variant && (
-          <div className="shelf-card" role="region" aria-label={product.name} aria-live="polite" style={{ '--liquid': product.liquid } as React.CSSProperties}>
-            <button type="button" className="shelf-card-close" onClick={() => setSelectedId(null)} aria-label="Put it back on the shelf">
+          <div className="shelf-card" role="region" aria-label={product.name} style={{ '--liquid': product.liquid } as React.CSSProperties}>
+            <button type="button" className="shelf-card-close" onClick={putBack} aria-label="Put it back on the shelf">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>

@@ -32,10 +32,18 @@ const tiro = localFont({
   display: 'swap',
 });
 
+const title = 'Matka & Mathani — slow dairy, set in clay and churned by hand';
+const description =
+  'Curd set overnight in an earthen pot, churned by hand into butter and ghee. Scroll through one morning on the farm.';
+
+// Share previews: app/opengraph-image.jpg and app/twitter-image.jpg (1200x630) and the icons in app/
+// are picked up by Next. Set NEXT_PUBLIC_SITE_URL to the deployed address so their links are absolute.
 export const metadata: Metadata = {
-  title: 'Matka & Mathani — slow dairy, set in clay and churned by hand',
-  description:
-    'Curd set overnight in an earthen pot, churned by hand into butter and ghee. Scroll through one morning on the farm.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  title,
+  description,
+  openGraph: { title, description, type: 'website', siteName: 'Matka & Mathani', locale: 'en_IN' },
+  twitter: { card: 'summary_large_image', title, description },
 };
 
 export const viewport: Viewport = {

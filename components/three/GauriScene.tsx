@@ -22,9 +22,6 @@ function Gauri() {
     const k = 1.6 / (box.max.x - box.min.x); // about 1.6 units long
     s.scale.setScalar(k);
     s.position.multiplyScalar(k);
-    s.traverse((o) => {
-      const m = o as THREE.Mesh;
-    });
     const h = new THREE.Group();
     h.add(s);
     return { holder: h };
