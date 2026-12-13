@@ -43,7 +43,7 @@ Read these before building:
 | `public/models/brass-ladle.glb` | Optimised; used in the chapter 6 ghee pour. |
 | `public/models/ghee-pour-stream.glb` | Optimised; not used (stretching it looked cut, the stream is drawn as a tube instead). |
 | `public/models/gauri.glb` | Optimised; stands in the closing band (`components/three/GauriScene.tsx`), turning toward the pointer and breathing, loaded when the section comes near; skipped with reduced motion. |
-| `public/models/wicker-basket.glb` | Optimised, not used yet. Generated at normalised sizes; real sizes and the use of each are in `docs/3d-plan.md`. |
+| `public/models/wicker-basket.glb` | Optimised harder (ratio 0.008, 512 px textures, 0.88 MB). Add to basket (`components/three/BasketFlight.tsx`, loaded when the shop is near): the basket drops out of the header button, the pack arcs from the card into it, it dips, throws drops in the product's colour and rises back; the header count ticks up on landing (`lib/basket-fly.ts` events). It also turns in the empty drawer (`BasketSpin.tsx`). Generated at normalised sizes; real sizes and the use of each are in `docs/3d-plan.md`. |
 
 3D models: prompts and real sizes are in `docs/model-prompts.md`; how each is used, scene by scene, is in `docs/3d-plan.md` (built once the full set is in). Run every generated GLB through `scripts/optimize-glb.sh` and compare it with the original before using it; never commit the raw file.
 

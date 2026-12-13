@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { FLY, LANDED } from '@/lib/basket-fly';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useBasket } from './Basket';
 
@@ -19,6 +20,35 @@ const links = [
 export function SiteHeader() {
   const { count, open } = useBasket();
   const [solid, setSolid] = useState(false);
+  // The count ticks up when the flying pack lands in the basket, not when the button is pressed.
+  const [shown, setShown] = useState(count);
+  const [bump, setBump] = useState(false);
+  const pending = useRef(false);
+  const latest = useRef(count);
+  latest.current = count;
+  useEffect(() => {
+    if (!pending.current) setShown(count);
+  }, [count]);
+  useEffect(() => {
+    let timer = 0;
+    const onFly = () => {
+      pending.current = true;
+    };
+    const onLand = () => {
+      pending.current = false;
+      setShown(latest.current);
+      setBump(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setBump(false), 520);
+    };
+    window.addEventListener(FLY, onFly);
+    window.addEventListener(LANDED, onLand);
+    return () => {
+      window.removeEventListener(FLY, onFly);
+      window.removeEventListener(LANDED, onLand);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const story = document.getElementById('story');
@@ -49,12 +79,12 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="site-actions">
-          <button type="button" className="basket-btn" onClick={open} aria-label={`Basket, ${count} ${count === 1 ? 'item' : 'items'}`}>
+          <button type="button" className={`basket-btn${bump ? ' is-bumped' : ''}`} onClick={open} aria-label={`Basket, ${count} ${count === 1 ? 'item' : 'items'}`}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
               <path d="M5 8h14l-1.5 11a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
-            <span className="basket-count">{count}</span>
+            <span className="basket-count">{shown}</span>
           </button>
           <a className="btn btn-lime btn-sm" href="#shop">
             Shop

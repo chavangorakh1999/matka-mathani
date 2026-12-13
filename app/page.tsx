@@ -9,6 +9,7 @@ import { Closing } from '@/components/sections/Closing';
 import { Faq } from '@/components/sections/Faq';
 import { Shop } from '@/components/sections/Shop';
 import { BasketDrawer } from '@/components/BasketDrawer';
+import { BasketFlightMount } from '@/components/BasketFlightMount';
 import { LabReport } from '@/components/sections/LabReport';
 import { Process } from '@/components/sections/Process';
 
@@ -163,6 +164,7 @@ export default function Home() {
           </main>
           <Closing />
           <ScrollEffects />
+          <BasketFlightMount />
           <BasketDrawer />
         </SmoothScroll>
       </BasketProvider>

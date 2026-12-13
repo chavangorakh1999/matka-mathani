@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useRef, useState } from 'react';
 import { formatPrice } from '@/lib/catalog';
 import { useBasket } from './Basket';
+
+const BasketSpin = dynamic(() => import('./three/BasketSpin'), { ssr: false });
 
 /**
  * The basket as a drawer from the right: lines with quantity steppers, the total, and checkout (which
@@ -10,6 +13,8 @@ import { useBasket } from './Basket';
  */
 export function BasketDrawer() {
   const { lines, total, count, setQty, isOpen, close } = useBasket();
+  const [motion, setMotion] = useState(false);
+  useEffect(() => setMotion(!window.matchMedia('(prefers-reduced-motion: reduce)').matches), []);
   const closeRef = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<Element | null>(null);
 
@@ -44,6 +49,7 @@ export function BasketDrawer() {
 
         {lines.length === 0 ? (
           <div className="drawer-empty">
+            <div className="drawer-empty-basket" aria-hidden="true">{isOpen && motion && <BasketSpin />}</div>
             <p className="drawer-empty-title">Abhi khaali hai.</p>
             <p>Pick something from the dairy shelf.</p>
             <a className="btn" href="#shop" onClick={close}>

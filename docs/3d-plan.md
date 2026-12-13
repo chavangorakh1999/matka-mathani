@@ -127,3 +127,4 @@ Phones get the same models with a lower pixel ratio. Reduced motion skips every 
 ## Built
 
 - Gauri in the closing band: `components/three/GauriScene.tsx`, evening light (cool key, warm lantern), turns up to about 0.45 rad toward the pointer, breathes, contact shadow. Right of the band on desktop, above the card on phones.
+- The basket: `BasketFlight.tsx` (full-screen pixel-space canvas only while the flight plays, 1.7 s; `window.__mmFlySpeed` slows it for screenshots) and `BasketSpin.tsx` in the empty drawer. The tiny canvas inside the header button was dropped: a live WebGL context for a 36 px icon costs more than it shows.

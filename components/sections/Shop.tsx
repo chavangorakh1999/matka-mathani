@@ -1,5 +1,6 @@
 'use client';
 
+import { flyToBasket } from '@/lib/basket-fly';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
@@ -163,11 +164,13 @@ export function Shop() {
               <button
                 type="button"
                 className="btn btn-lg"
-                onClick={() => {
+                onClick={(e) => {
                   if (added) {
                     open();
                     return;
                   }
+                  const r = e.currentTarget.getBoundingClientRect();
+                  flyToBasket({ kind: variant.model, liquid: product.liquid, x: r.left + r.width / 2, y: r.top + r.height / 2 });
                   add(variant.id);
                   setAdded(true);
                 }}
