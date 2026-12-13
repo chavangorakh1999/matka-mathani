@@ -18,6 +18,7 @@ const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x 
 // The painted handi's rim reads wider than its 170 mm opening; 0.2 m keeps the bucket in proportion.
 const MOUTH_M = 0.2;
 const DROPS = 160;
+const RIM_R = 0.105; // inner rim radius of the bucket, metres
 
 export type PourTarget = {
   /** Handi mouth centre on screen, px from top-left. */
@@ -84,6 +85,7 @@ export class MilkPour {
   private envTex: THREE.Texture;
   private loaded = false;
   private lipLocal = new THREE.Vector3();
+  private rimY = 0.233;
   private W = 1;
   private H = 1;
 
@@ -127,8 +129,11 @@ export class MilkPour {
       const model = gltf.scene;
       // Pour from the rim's left edge: put that point at the pivot's origin.
       const box = new THREE.Box3().setFromObject(model);
-      const rimY = box.max.y * 0.84;
-      const lipX = box.min.x * 0.86;
+      // The rim, measured on the model: its top is at 2/3 of the height (the handle stands above it)
+      // and its inner radius is about 0.105 m. The pivot sits on the rim's edge on the -x side.
+      const rimY = box.max.y * 0.667;
+      const lipX = -RIM_R;
+      this.rimY = rimY;
       // Stored in model units; the offset is scaled with the model every frame.
       this.lipLocal.set(lipX, rimY, 0);
       model.traverse((o) => {
@@ -194,22 +199,41 @@ export class MilkPour {
     this.pivot.position.copy(lip).addScaledVector(away, 1 - enter).addScaledVector(away, leave);
     this.pivot.rotation.set(0.12, -0.35, THREE.MathUtils.lerp(0.18, 1.55, tip) + Math.sin(time * 1.3) * 0.015);
 
-    // Stream: a falling arc from the lip into the mouth, a little wobble, thicker as it leaves the lip.
-    const lipWorld = new THREE.Vector3();
-    this.pivot.getWorldPosition(lipWorld);
+    // Stream: find the lowest point of the rim as the bucket tips (that is where milk spills), start
+    // inside the mouth, roll over that lip, then fall in an arc into the handi.
+    this.pivot.updateMatrixWorld(true);
+    const rimCentre = new THREE.Vector3();
+    const lipWorld = new THREE.Vector3(0, Infinity, 0);
+    if (this.bucket) {
+      this.bucket.localToWorld(rimCentre.set(0, this.rimY, 0));
+      const pt = new THREE.Vector3();
+      for (let k = 0; k < 48; k++) {
+        const ang = (k / 48) * Math.PI * 2;
+        this.bucket.localToWorld(pt.set(Math.cos(ang) * RIM_R, this.rimY, Math.sin(ang) * RIM_R));
+        if (pt.y < lipWorld.y) lipWorld.copy(pt);
+      }
+    } else {
+      this.pivot.getWorldPosition(lipWorld);
+      rimCentre.copy(lipWorld);
+    }
+    // The bucket's axis (base to mouth) in world space: milk inside moves along it and out over the lip.
+    const axis = new THREE.Vector3(0, 1, 0);
+    if (this.bucket) axis.applyQuaternion(this.bucket.getWorldQuaternion(new THREE.Quaternion())).normalize();
+    const inside = lipWorld.clone().addScaledVector(axis, -0.05 * unit).lerp(rimCentre, 0.12);
+    const overLip = lipWorld.clone().addScaledVector(axis, 0.012 * unit);
     const flowing = head > 0 && tail < 1;
     this.stream.visible = this.core.visible = flowing;
     if (flowing) {
       const end = mouth.clone().add(new THREE.Vector3(0.01 * unit, 0, 0.02 * unit));
-      const pts: THREE.Vector3[] = [];
+      const pts: THREE.Vector3[] = [inside, overLip];
       const N = 24;
-      for (let i = 0; i <= N; i++) {
+      for (let i = 1; i <= N; i++) {
         const u = i / N;
         // Leaves the lip moving left, then falls: x eases in, y falls with u squared.
         const p = new THREE.Vector3(
-          THREE.MathUtils.lerp(lipWorld.x, end.x, Math.sqrt(u)),
-          THREE.MathUtils.lerp(lipWorld.y, end.y, u * u),
-          THREE.MathUtils.lerp(lipWorld.z, end.z, u),
+          THREE.MathUtils.lerp(overLip.x, end.x, Math.sqrt(u)),
+          THREE.MathUtils.lerp(overLip.y, end.y, u * u),
+          THREE.MathUtils.lerp(overLip.z, end.z, u),
         );
         p.x += Math.sin(u * 9 - time * 14) * 0.0025 * unit * u;
         pts.push(p);
