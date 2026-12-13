@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { MilkPour } from './pour3d';
 import { GheePour } from './ghee3d';
-import { SeamSplash } from './seam3d';
 
 export type GLTransition = 'fade' | 'milk' | 'smoke' | 'swirl' | 'gold';
 const KIND: Record<GLTransition, number> = { fade: 0, milk: 1, smoke: 2, swirl: 3, gold: 4 };
@@ -194,7 +193,6 @@ export class StoryGL {
   private blank: THREE.DataTexture;
   private pour: MilkPour | null = null;
   private ghee: GheePour | null = null;
-  private seamSplash: SeamSplash | null = null;
   private lastDraw = performance.now();
   private onPointer = (e: PointerEvent) => {
     this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
@@ -254,7 +252,6 @@ export class StoryGL {
     const withPour = chapters.find((c) => c.pour);
     if (withPour?.pour) this.pour = new MilkPour(this.renderer, withPour.pour.model);
     if (chapters.some((c) => c.gheePour)) this.ghee = new GheePour(this.renderer);
-    if (chapters.some((c) => c.transition === 'milk' || c.transition === 'gold')) this.seamSplash = new SeamSplash(this.renderer);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
     this.resize();
   }
@@ -428,16 +425,6 @@ export class StoryGL {
         this.renderer.render(this.pour.scene, this.pour.camera);
       }
     }
-    // A crown splash bursting in the liquid at the peak of a pour seam.
-    if (this.seamSplash) {
-      const W = this.canvas.clientWidth || window.innerWidth;
-      const H = this.canvas.clientHeight || window.innerHeight;
-      const seamKind = v.b !== v.a && (kind === 'milk' || kind === 'gold') ? kind : null;
-      if (this.seamSplash.update(seamKind, v.mix, W, H, now / 1000)) {
-        this.renderer.clearDepth();
-        this.renderer.render(this.seamSplash.scene, this.seamSplash.camera);
-      }
-    }
     // 3D in front of the video: the ghee pour into the jar at the end of the story.
     if (this.ghee) {
       const W = this.canvas.clientWidth || window.innerWidth;
@@ -457,7 +444,6 @@ export class StoryGL {
     this.blank.dispose();
     this.pour?.dispose();
     this.ghee?.dispose();
-    this.seamSplash?.dispose();
     this.material.dispose();
     this.renderer.dispose();
   }

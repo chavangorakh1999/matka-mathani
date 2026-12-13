@@ -7,10 +7,9 @@ import * as THREE from 'three';
 import { ClayPot, useRimRadius } from './ClayPot';
 
 // The loading screen in 3D: seen from a little above, the clay handi turns slowly while a thin stream
-// of milk fills it in step with chapter 1's frames loading. At 100% the stream breaks off, a small
-// crown splash rises from the milk, and the clay lid drops on with a bounce before the story opens.
+// of milk fills it in step with chapter 1's frames loading. At 100% the stream breaks off and the
+// clay lid drops on with a bounce before the story opens.
 
-const SPLASH_URL = '/models/milk-crown-splash.glb';
 const LID_URL = '/models/clay-handi-lid.glb';
 const POT_H = 1; // pot height in scene units
 const FILL = 0.86; // how full the pot gets at 100%
@@ -18,29 +17,6 @@ const FILL = 0.86; // how full the pot gets at 100%
 function Ready({ onReady }: { onReady: () => void }) {
   useEffect(() => onReady(), [onReady]);
   return null;
-}
-
-function Splash({ done, surfaceY }: { done: boolean; surfaceY: number }) {
-  const gltf = useGLTF(SPLASH_URL);
-  const { scene, width } = useMemo(() => {
-    const s = gltf.scene.clone(true);
-    const box = new THREE.Box3().setFromObject(s);
-    const c = box.getCenter(new THREE.Vector3());
-    s.position.set(-c.x, -box.min.y, -c.z);
-    const holder = new THREE.Group();
-    holder.add(s);
-    return { scene: holder, width: box.max.x - box.min.x };
-  }, [gltf.scene]);
-  const t = useRef(0);
-  useFrame((_, dt) => {
-    t.current = done ? Math.min(1, t.current + dt * 1.6) : 0;
-    const k = Math.sin(t.current * Math.PI); // rises and settles back
-    scene.visible = k > 0.01;
-    const w = (0.42 / width) * POT_H;
-    scene.scale.set(w * (0.6 + k * 0.4), w * k * 1.1, w * (0.6 + k * 0.4));
-    scene.position.y = surfaceY - 0.01;
-  });
-  return <primitive object={scene} />;
 }
 
 const bounce = (x: number) => {
@@ -117,7 +93,6 @@ function Scene({ progress, done }: { progress: number; done: boolean }) {
         <cylinderGeometry args={[0.016, 0.012, 1, 16, 1, true]} />
         <meshPhysicalMaterial color="#f7f2e8" emissive="#fffaf0" emissiveIntensity={0.35} roughness={0.2} clearcoat={1} />
       </mesh>
-      <Splash done={done} surfaceY={surfaceY(target)} />
       <Lid done={done} />
     </>
   );
@@ -140,5 +115,4 @@ export default function PreloaderPot({ progress, done, onReady }: { progress: nu
   );
 }
 
-useGLTF.preload(SPLASH_URL);
 useGLTF.preload(LID_URL);

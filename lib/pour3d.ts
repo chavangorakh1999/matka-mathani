@@ -23,8 +23,6 @@ const easeOutBounce = (x: number) => {
   return n * (x -= 2.625 / d) * x + 0.984375;
 };
 
-const CROWN_URL = '/models/milk-crown-splash.glb';
-const CROWN_M = 0.09; // crown splash width, metres (its pool stays inside the pot)
 // The pour uses the whole intro (a lid on the painted pot read badly over the video).
 const POUR_END = 1;
 
@@ -128,8 +126,6 @@ export class MilkPour {
   private s = new THREE.Vector3();
   private envTex: THREE.Texture;
   private loaded = false;
-  private crown: { holder: THREE.Group; width: number } | null = null;
-  private crownShown = 0;
   private puffs: { sprite: THREE.Sprite; life: number; max: number; v: THREE.Vector3; size: number }[] = [];
   private puffTex: THREE.Texture | null = null;
 
@@ -182,11 +178,6 @@ export class MilkPour {
 
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(CROWN_URL, (gltf) => {
-      this.crown = normalise(gltf.scene);
-      this.crown.holder.visible = false;
-      this.scene.add(this.crown.holder);
-    });
     loader.load(modelUrl, (gltf) => {
       const model = gltf.scene;
       // Pour from the rim's left edge: put that point at the pivot's origin.
@@ -333,17 +324,6 @@ export class MilkPour {
     this.ripple.rotation.set(-1.25, 0, 0);
     this.ripple.scale.setScalar((0.02 + pulse * 0.05) * unit);
     rm.opacity = pouring ? 0.55 * (1 - pulse) : THREE.MathUtils.damp(rm.opacity, 0, 6, dt);
-
-    // Crown splash where the stream lands: grows in when the pour is full, pulses, sinks away after.
-    if (this.crown) {
-      this.crownShown = THREE.MathUtils.damp(this.crownShown, pouring ? 1 : 0, pouring ? 7 : 10, dt);
-      const c = this.crown.holder;
-      c.visible = this.crownShown > 0.02;
-      const k = (CROWN_M / this.crown.width) * unit * this.crownShown;
-      c.scale.set(k, k * (0.85 + Math.sin(time * 11) * 0.12), k);
-      c.position.copy(mouth).add(new THREE.Vector3(0.006 * unit, -0.004 * unit, 0.01 * unit));
-      c.rotation.set(0.3, time * 0.6, 0);
-    }
 
     for (const p of this.puffs) {
       if (p.life <= 0) {
