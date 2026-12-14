@@ -230,8 +230,9 @@ function ShelfItem({
     const s = THREE.MathUtils.lerp(SHELF_SCALE, (compact ? 0.62 : 0.8) * frontScale, f) * (1 + hover.current * 0.05);
     g.scale.setScalar(THREE.MathUtils.damp(g.scale.x, s, 7, dt));
     n.position.y = hover.current * 0.12;
-    // Turn: a spin while flying, then a slow turn at the front; at rest on the shelf a little angle.
-    n.rotation.y = THREE.MathUtils.lerp(-0.25 + Math.sin(state.clock.elapsedTime * 0.6 + index) * 0.04, state.clock.elapsedTime * 0.5, f) + f * (1 - f) * 6;
+    // Turn: one spin while flying, then it settles with its label to the front. Nothing moves on its own
+    // at rest (idle sways read as wobble, on screen and in recordings).
+    n.rotation.y = THREE.MathUtils.lerp(-0.25, 0, f) + f * (1 - f) * 6;
     g.visible = selected || dim.current < 0.98 || f > 0.01;
   });
 
@@ -268,7 +269,6 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
   const key = useRef<THREE.SpotLight>(null);
   const amb = useRef<THREE.AmbientLight>(null);
   const fog = useMemo(() => new THREE.Fog('#efe4cf', 20, 40), []);
-  const par = useRef({ x: 0, y: 0 });
   useEffect(() => {
     scene.fog = fog;
   }, [scene, fog]);
@@ -297,11 +297,9 @@ function Rig({ progress, selected, onPassing, compact, dim, frame }: { progress:
     // Put the rack's centre at the centre of the free area (screen y grows downwards).
     const x = cx - ((f.x0 + f.x1) / 2 - 0.5) * Wv;
     const y = cy + ((f.y0 + f.y1) / 2 - 0.5) * Hv;
-    // The fit itself is applied directly (never lagging behind, so the rack can't drift out of frame
-    // on a fast scroll); only the small pointer drift is eased.
-    par.current.x = THREE.MathUtils.damp(par.current.x, state.pointer.x * 0.06, 4, dt);
-    par.current.y = THREE.MathUtils.damp(par.current.y, state.pointer.y * 0.04, 4, dt);
-    camera.position.set(x + par.current.x, y + par.current.y, d);
+    // The fit is applied directly (never lagging behind, so the rack can't drift out of frame on a
+    // fast scroll), and the camera doesn't follow the pointer: the rack stays perfectly still.
+    camera.position.set(x, y, d);
     look.set(x, y, 0);
     camera.lookAt(look);
     fog.near = camera.position.z + 2;

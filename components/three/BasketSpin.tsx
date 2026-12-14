@@ -21,10 +21,9 @@ function Basket() {
     return h;
   }, [gltf.scene]);
   const ref = useRef<THREE.Group>(null);
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
     if (!ref.current) return;
     ref.current.rotation.y += dt * 0.5;
-    ref.current.position.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.03;
   });
   return (
     <group ref={ref} rotation={[0.35, 0, 0]}>
