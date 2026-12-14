@@ -7,8 +7,8 @@ import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
 // Gauri in the closing band: the cow from the story, standing in the evening, turning a little
-// towards the pointer and breathing. One rigid model (public/models/gauri.glb), so she turns and
-// breathes but does not walk.
+// towards the pointer. One rigid model (public/models/gauri.glb): she turns and otherwise stands
+// still, since idle motion reads as wobble.
 
 const URL = '/models/gauri.glb';
 
@@ -32,9 +32,6 @@ function Gauri() {
     // Facing three-quarters to the viewer's left (towards the text), turning towards the pointer.
     turn.current = THREE.MathUtils.damp(turn.current, state.pointer.x * 0.45, 2.5, dt);
     holder.rotation.y = 0.55 + turn.current;
-    const t = state.clock.elapsedTime;
-    // Slow breathing only: a barely visible swell of the body, no sway.
-    holder.scale.set(1, 1 + Math.sin(t * 1.2) * 0.004, 1 + Math.sin(t * 1.2) * 0.006);
   });
   return <primitive object={holder} />;
 }
