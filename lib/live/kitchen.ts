@@ -153,3 +153,202 @@ export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
 
   return { WZ, win, woodM, brass, skyMat, frame, plaster };
 }
+
+/** Copies a mesh's (possibly quantised) positions to floats in world space. */
+export function worldPositions(mesh: THREE.Mesh) {
+  const src = mesh.geometry.getAttribute('position');
+  const v = new THREE.Vector3();
+  const out: THREE.Vector3[] = [];
+  mesh.updateWorldMatrix(true, false);
+  for (let i = 0; i < src.count; i++) out.push(v.set(src.getX(i), src.getY(i), src.getZ(i)).applyMatrix4(mesh.matrixWorld).clone());
+  return out;
+}
+
+function flameTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(32, 100, 2, 32, 80, 60);
+  gr.addColorStop(0, 'rgba(255,250,210,1)');
+  gr.addColorStop(0.25, 'rgba(255,200,80,0.95)');
+  gr.addColorStop(0.6, 'rgba(255,110,20,0.55)');
+  gr.addColorStop(1, 'rgba(200,40,0,0)');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(32, 2);
+  g.bezierCurveTo(56, 50, 62, 92, 32, 126);
+  g.bezierCurveTo(2, 92, 8, 50, 32, 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export const CHULHA_H = 0.42; // the chulha's walls: a kadhai or handi rests on them
+
+export type Flame = { s: THREE.Sprite; phase: number; base: THREE.Vector3; h: number };
+
+/** A mud chulha at the origin, open to +z: three rounded mud walls, ash, logs, embers and flames, and the fire light. */
+export function buildChulha(t: KitchenTextures) {
+  const g = new THREE.Group();
+  const flames: Flame[] = [];
+  const mud = t.mud.clone();
+  mud.repeat.set(1, 1);
+  mud.needsUpdate = true;
+  const mudM = new THREE.MeshStandardMaterial({ map: mud, color: new THREE.Color(1.55, 1.15, 0.84), roughness: 1 });
+  const block = (w: number, h: number, d: number, x: number, z: number) => {
+    const geo = new THREE.BoxGeometry(w, h, d, 4, 4, 4);
+    // round the blocks off a little so they read as hand-built mud
+    const p = geo.getAttribute('position');
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const nx = v.x / (w / 2), ny = v.y / (h / 2), nz = v.z / (d / 2);
+      const k = 1 - 0.08 * (Math.abs(nx * ny) + Math.abs(ny * nz) + Math.abs(nx * nz));
+      p.setXYZ(i, v.x * k, v.y, v.z * k);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mudM);
+    m.position.set(x, h / 2, z);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+  };
+  block(0.15, CHULHA_H, 0.48, -0.2, 0);
+  block(0.15, CHULHA_H, 0.48, 0.2, 0);
+  block(0.55, CHULHA_H, 0.12, 0, -0.22);
+  const ash = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 1 }));
+  ash.rotation.x = -Math.PI / 2;
+  ash.position.set(0, 0.004, 0.02);
+  g.add(ash);
+  const logM = new THREE.MeshStandardMaterial({ map: t.wood, color: new THREE.Color(0.55, 0.4, 0.3), roughness: 0.95 });
+  const emberM = new THREE.MeshStandardMaterial({ color: '#2a1408', emissive: new THREE.Color(1.6, 0.45, 0.08), emissiveIntensity: 1, roughness: 1 });
+  [
+    [-0.05, 0.03, 0.15, 0.25, 0.1],
+    [0.06, 0.04, 0.1, -0.2, -0.1],
+    [0.0, 0.07, 0.25, 0.05, 0.0],
+  ].forEach(([x, y, z, ry, rz]) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.5, 10), logM);
+    log.rotation.set(Math.PI / 2, ry, rz);
+    log.position.set(x, y, z);
+    log.castShadow = true;
+    g.add(log);
+    const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), emberM);
+    ember.rotation.copy(log.rotation);
+    ember.position.set(x, y, z - 0.2);
+    g.add(ember);
+  });
+  const flameT = flameTexture();
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, color: new THREE.Color(1.5, 0.75, 0.3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const base = new THREE.Vector3(-0.1 + i * 0.04, 0.08, 0.06 + (i % 2) * 0.05);
+    const h = 0.09 + (i % 3) * 0.035;
+    sp.scale.set(h * 0.5, h, 1);
+    sp.center.set(0.5, 0.05);
+    sp.position.copy(base);
+    g.add(sp);
+    flames.push({ s: sp, phase: i * 1.7, base, h });
+  }
+
+  const fire = new THREE.PointLight('#ff8a30', 2.5, 2, 1.6);
+  fire.position.set(0, 0.18, 0.12);
+  g.add(fire);
+  return { group: g, flames, fire, mudM };
+}
+
+/** Flames and the fire light move with the chapter's progress p (scroll), never on their own. */
+export function animateChulha(c: { flames: Flame[]; fire: THREE.PointLight }, p: number) {
+  for (const f of c.flames) {
+    const w = Math.sin(p * 60 + f.phase) * 0.5 + 0.5;
+    f.s.scale.set(f.h * (0.45 + 0.1 * w), f.h * (0.85 + 0.3 * w), 1);
+    f.s.position.set(f.base.x + Math.sin(p * 37 + f.phase) * 0.01, f.base.y, f.base.z);
+  }
+  c.fire.intensity = 2.3 + Math.sin(p * 53) * 0.35;
+}
+
+/**
+ * A clay matka (the handi model, scaled) on a woven ring, under a muslin cloth tied with string with a
+ * bow at the front. The cloth follows the pot's measured outline. Built at the origin; place the group.
+ */
+export function coveredMatka(handi: THREE.Object3D, weave: THREE.Texture, scale: number) {
+  const g = new THREE.Group();
+  const pot = handi.clone(true);
+  pot.scale.multiplyScalar(scale);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 12, 64), new THREE.MeshStandardMaterial({ map: weave, color: '#c8a066', roughness: 1 }));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.04;
+  ring.castShadow = ring.receiveShadow = true;
+  const holder = new THREE.Group();
+  holder.add(pot);
+  g.add(holder, ring);
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(pot);
+  pot.position.y += 0.05 - box.min.y;
+  pot.position.x -= (box.min.x + box.max.x) / 2;
+  pot.position.z -= (box.min.z + box.max.z) / 2;
+  pot.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = m.receiveShadow = true;
+    // the clay a little warmer and deeper, as a big curd matka
+    const mat = (m.material as THREE.MeshStandardMaterial).clone();
+    mat.color = new THREE.Color(0.9, 0.72, 0.64);
+    m.material = mat;
+  });
+  holder.updateMatrixWorld(true);
+  // measure the pot's outline (outer radius by height), then fit the cloth over its shoulder
+  const pts: THREE.Vector3[] = [];
+  pot.traverse((o) => (o as THREE.Mesh).isMesh && pts.push(...worldPositions(o as THREE.Mesh)));
+  const pb = new THREE.Box3().setFromPoints(pts);
+  const bins = 48;
+  const rad = new Array(bins).fill(0);
+  for (const p of pts) {
+    const b = Math.min(bins - 1, Math.floor(((p.y - pb.min.y) / (pb.max.y - pb.min.y)) * bins));
+    rad[b] = Math.max(rad[b], Math.hypot(p.x, p.z));
+  }
+  const outer = (f: number) => rad[Math.max(0, Math.min(bins - 1, Math.round(f * (bins - 1))))];
+  const top = pb.max.y;
+  const hgt = pb.max.y - pb.min.y;
+  const yAt = (f: number) => pb.min.y + f * hgt;
+  const cloth: [number, number][] = [
+    [0, top + 0.03],
+    [outer(0.99) * 0.55, top + 0.026],
+    [outer(0.99) * 0.9, top + 0.014],
+    [outer(0.99) + 0.012, top],
+  ];
+  for (let i = 1; i <= 9; i++) {
+    const f = 0.99 - i * 0.033;
+    const flare = Math.max(0, i - 5) * 0.012;
+    cloth.push([outer(f) + 0.01 + flare, yAt(f)]);
+  }
+  const cg = lathe(cloth, 140);
+  const pos = cg.getAttribute('position');
+  const v = new THREE.Vector3();
+  const sy = yAt(0.9);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const below = Math.max(0, (sy - v.y) / (0.06 * hgt));
+    if (below <= 0) continue;
+    const a = Math.atan2(v.z, v.x);
+    const k = Math.min(1, below);
+    const f = 1.03 + k * (0.032 * Math.sin(a * 13) + 0.016 * Math.sin(a * 5 + 1.3));
+    pos.setXYZ(i, v.x * f, v.y - k * 0.012 * (1 + Math.sin(a * 9)), v.z * f);
+  }
+  cg.computeVertexNormals();
+  const muslin = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: '#f3ecdd', roughness: 1, side: THREE.DoubleSide }));
+  muslin.castShadow = muslin.receiveShadow = true;
+  g.add(muslin);
+  const string = new THREE.Mesh(new THREE.TorusGeometry(outer(0.9) + 0.012, 0.005, 6, 96), new THREE.MeshStandardMaterial({ color: '#b08454', roughness: 0.9 }));
+  string.rotation.x = Math.PI / 2;
+  string.position.y = sy;
+  g.add(string);
+  // the bow at the front
+  for (const sgn of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 24), string.material);
+    loop.position.set(sgn * 0.024, sy + 0.004, outer(0.9) + 0.016);
+    loop.rotation.set(0, 0, sgn * 0.6);
+    g.add(loop);
+  }
+
+  return g;
+}

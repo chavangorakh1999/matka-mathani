@@ -8,20 +8,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { LiveScene } from '../story-live';
-import { buildKitchen, lathe, loadKitchenTextures, type KitchenTextures } from './kitchen';
+import { buildKitchen, coveredMatka, lathe, loadKitchenTextures, type KitchenTextures } from './kitchen';
 
 const MATKA_SCALE = 3.0; // the real-size handi (180 mm) scaled up to a big curd matka (~54 cm)
 
-
-/** Copies a mesh's (possibly quantised) positions to floats in world space. */
-function worldPositions(mesh: THREE.Mesh) {
-  const src = mesh.geometry.getAttribute('position');
-  const v = new THREE.Vector3();
-  const out: THREE.Vector3[] = [];
-  mesh.updateWorldMatrix(true, false);
-  for (let i = 0; i < src.count; i++) out.push(v.set(src.getX(i), src.getY(i), src.getZ(i)).applyMatrix4(mesh.matrixWorld).clone());
-  return out;
-}
 
 export class CurdScene extends LiveScene {
   private phone = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -84,84 +74,8 @@ export class CurdScene extends LiveScene {
     const { brass, skyMat } = buildKitchen(s, t);
     this.skyMat = skyMat;
 
-    // --- the matka on its woven ring, under muslin tied with string
-    const pot = handi.clone(true);
-    pot.scale.multiplyScalar(MATKA_SCALE);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 12, 64), new THREE.MeshStandardMaterial({ map: t.weave, color: '#c8a066', roughness: 1 }));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.04;
-    ring.castShadow = ring.receiveShadow = true;
-    const holder = new THREE.Group();
-    holder.add(pot);
-    s.add(holder, ring);
-    holder.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(pot);
-    pot.position.y += 0.05 - box.min.y;
-    pot.position.x -= (box.min.x + box.max.x) / 2;
-    pot.position.z -= (box.min.z + box.max.z) / 2;
-    pot.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = m.receiveShadow = true;
-      // the clay a little warmer and deeper, as a big curd matka
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
-      mat.color = new THREE.Color(0.9, 0.72, 0.64);
-      m.material = mat;
-    });
-    holder.updateMatrixWorld(true);
-    // measure the pot's outline (outer radius by height), then fit the cloth over its shoulder
-    const pts: THREE.Vector3[] = [];
-    pot.traverse((o) => (o as THREE.Mesh).isMesh && pts.push(...worldPositions(o as THREE.Mesh)));
-    const pb = new THREE.Box3().setFromPoints(pts);
-    const bins = 48;
-    const rad = new Array(bins).fill(0);
-    for (const p of pts) {
-      const b = Math.min(bins - 1, Math.floor(((p.y - pb.min.y) / (pb.max.y - pb.min.y)) * bins));
-      rad[b] = Math.max(rad[b], Math.hypot(p.x, p.z));
-    }
-    const outer = (f: number) => rad[Math.max(0, Math.min(bins - 1, Math.round(f * (bins - 1))))];
-    const top = pb.max.y;
-    const hgt = pb.max.y - pb.min.y;
-    const yAt = (f: number) => pb.min.y + f * hgt;
-    const cloth: [number, number][] = [
-      [0, top + 0.03],
-      [outer(0.99) * 0.55, top + 0.026],
-      [outer(0.99) * 0.9, top + 0.014],
-      [outer(0.99) + 0.012, top],
-    ];
-    for (let i = 1; i <= 9; i++) {
-      const f = 0.99 - i * 0.033;
-      const flare = Math.max(0, i - 5) * 0.012;
-      cloth.push([outer(f) + 0.01 + flare, yAt(f)]);
-    }
-    const cg = lathe(cloth, 140);
-    const pos = cg.getAttribute('position');
-    const v = new THREE.Vector3();
-    const sy = yAt(0.9);
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      const below = Math.max(0, (sy - v.y) / (0.06 * hgt));
-      if (below <= 0) continue;
-      const a = Math.atan2(v.z, v.x);
-      const k = Math.min(1, below);
-      const f = 1.03 + k * (0.032 * Math.sin(a * 13) + 0.016 * Math.sin(a * 5 + 1.3));
-      pos.setXYZ(i, v.x * f, v.y - k * 0.012 * (1 + Math.sin(a * 9)), v.z * f);
-    }
-    cg.computeVertexNormals();
-    const muslin = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: '#f3ecdd', roughness: 1, side: THREE.DoubleSide }));
-    muslin.castShadow = muslin.receiveShadow = true;
-    s.add(muslin);
-    const string = new THREE.Mesh(new THREE.TorusGeometry(outer(0.9) + 0.012, 0.005, 6, 96), new THREE.MeshStandardMaterial({ color: '#b08454', roughness: 0.9 }));
-    string.rotation.x = Math.PI / 2;
-    string.position.y = sy;
-    s.add(string);
-    // the bow at the front
-    for (const sgn of [-1, 1]) {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 24), string.material);
-      loop.position.set(sgn * 0.024, sy + 0.004, outer(0.9) + 0.016);
-      loop.rotation.set(0, 0, sgn * 0.6);
-      s.add(loop);
-    }
+    // --- the matka on its woven ring, under muslin (shared with chapter 3)
+    s.add(coveredMatka(handi, t.weave, MATKA_SCALE));
 
     // --- the katori of starter curd with a spoon, and the diya
     const katori = new THREE.Mesh(lathe([[0, 0], [0.05, 0], [0.085, 0.035], [0.1, 0.07], [0.098, 0.075], [0.08, 0.04], [0, 0.03]], 64), brass);

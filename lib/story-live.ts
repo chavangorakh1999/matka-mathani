@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 
-export type LiveKind = 'dawn' | 'curd' | 'ghee';
+export type LiveKind = 'dawn' | 'boil' | 'curd' | 'ghee';
 
 export interface LiveChapter {
   /** Draws the chapter at progress p (0..1) into a w x h texture (only if something changed) and returns it. */
@@ -22,6 +22,12 @@ export async function createLive(kind: LiveKind, renderer: THREE.WebGLRenderer, 
     case 'dawn': {
       const { DawnScene } = await import('./live/dawn');
       const s = new DawnScene();
+      await s.init(renderer, onProgress);
+      return s;
+    }
+    case 'boil': {
+      const { BoilScene } = await import('./live/boil');
+      const s = new BoilScene();
       await s.init(renderer, onProgress);
       return s;
     }

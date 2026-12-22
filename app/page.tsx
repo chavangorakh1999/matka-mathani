@@ -67,6 +67,9 @@ const chapters: StoryChapter[] = [
     // The brass bucket pours the morning's milk into the handi before the boil plays.
     intro: { kind: 'pour-milk', share: 0.6 },
     pour3d: { model: '/models/brass-bucket.glb', mouth: [0.522, 0.478], mouthWidth: 0.155 },
+    // The kitchen at sunrise in 3D (lib/live/boil.ts), shown with ?live; its opening camera puts the
+    // handi's mouth where the pour aims (keep MOUTH_BOX there in step with pour3d.mouth).
+    live: 'boil',
     ghostWord: 'Ubaal',
     eyebrow: 'Chapter 03 · The slow boil',
     titleLines: ['Dheemi aanch,'],

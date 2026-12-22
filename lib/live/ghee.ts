@@ -9,9 +9,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { LiveScene } from '../story-live';
-import { buildKitchen, lathe, loadKitchenTextures, type KitchenTextures } from './kitchen';
+import { animateChulha, buildChulha, buildKitchen, CHULHA_H, lathe, loadKitchenTextures, type KitchenTextures } from './kitchen';
 
-const KADHAI_Y = 0.42; // the kadhai's base, resting on the chulha's walls
+const KADHAI_Y = CHULHA_H; // the kadhai's base, resting on the chulha's walls
 const KR = 0.27; // kadhai rim radius
 const GHEE_Y = KADHAI_Y + 0.085;
 const GHEE_R = 0.236;
@@ -29,34 +29,12 @@ function softSprite(stops: [number, string][]) {
   return t;
 }
 
-function flameTexture() {
-  const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 128;
-  const g = c.getContext('2d')!;
-  const gr = g.createRadialGradient(32, 100, 2, 32, 80, 60);
-  gr.addColorStop(0, 'rgba(255,250,210,1)');
-  gr.addColorStop(0.25, 'rgba(255,200,80,0.95)');
-  gr.addColorStop(0.6, 'rgba(255,110,20,0.55)');
-  gr.addColorStop(1, 'rgba(200,40,0,0)');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.moveTo(32, 2);
-  g.bezierCurveTo(56, 50, 62, 92, 32, 126);
-  g.bezierCurveTo(2, 92, 8, 50, 32, 2);
-  g.fill();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 export class GheeScene extends LiveScene {
   private phone = typeof window !== 'undefined' && window.innerWidth < 768;
   private gheeMat!: THREE.ShaderMaterial;
   private lump!: THREE.Mesh;
   private steam: { s: THREE.Sprite; phase: number; x: number; z: number }[] = [];
-  private flames: { s: THREE.Sprite; phase: number; base: THREE.Vector3; h: number }[] = [];
-  private fire!: THREE.PointLight;
+  private chulha!: ReturnType<typeof buildChulha>;
   private from = { pos: new THREE.Vector3(-0.5, 1.42, 3.3), target: new THREE.Vector3(-0.4, 0.85, -0.45) };
   private to = { pos: new THREE.Vector3(0.12, 1.02, 0.98), target: new THREE.Vector3(0.02, GHEE_Y - 0.02, 0.0) };
 
@@ -127,67 +105,11 @@ export class GheeScene extends LiveScene {
     const room = new THREE.PointLight('#ffc080', 3.2, 7, 1.1);
     room.position.set(0.3, 1.5, 1.8);
     s.add(room);
-    this.fire = new THREE.PointLight('#ff8a30', 2.5, 2, 1.6);
-    this.fire.position.set(0, 0.18, 0.12);
-    s.add(this.fire);
 
-    // --- the chulha: mud walls on three sides, open to the front, with logs and flames inside
-    const mud = t.mud.clone();
-    mud.repeat.set(1, 1);
-    mud.needsUpdate = true;
-    const mudM = new THREE.MeshStandardMaterial({ map: mud, color: new THREE.Color(1.55, 1.15, 0.84), roughness: 1 });
-    const block = (w: number, h: number, d: number, x: number, z: number) => {
-      const g = new THREE.BoxGeometry(w, h, d, 4, 4, 4);
-      // round the blocks off a little so they read as hand-built mud
-      const p = g.getAttribute('position');
-      const v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        const nx = v.x / (w / 2), ny = v.y / (h / 2), nz = v.z / (d / 2);
-        const k = 1 - 0.08 * (Math.abs(nx * ny) + Math.abs(ny * nz) + Math.abs(nx * nz));
-        p.setXYZ(i, v.x * k, v.y, v.z * k);
-      }
-      g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mudM);
-      m.position.set(x, h / 2, z);
-      m.castShadow = m.receiveShadow = true;
-      s.add(m);
-    };
-    block(0.15, KADHAI_Y, 0.48, -0.2, 0);
-    block(0.15, KADHAI_Y, 0.48, 0.2, 0);
-    block(0.55, KADHAI_Y, 0.12, 0, -0.22);
-    const ash = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 1 }));
-    ash.rotation.x = -Math.PI / 2;
-    ash.position.set(0, 0.004, 0.02);
-    s.add(ash);
-    const logM = new THREE.MeshStandardMaterial({ map: t.wood, color: new THREE.Color(0.55, 0.4, 0.3), roughness: 0.95 });
-    const emberM = new THREE.MeshStandardMaterial({ color: '#2a1408', emissive: new THREE.Color(1.6, 0.45, 0.08), emissiveIntensity: 1, roughness: 1 });
-    [
-      [-0.05, 0.03, 0.15, 0.25, 0.1],
-      [0.06, 0.04, 0.1, -0.2, -0.1],
-      [0.0, 0.07, 0.25, 0.05, 0.0],
-    ].forEach(([x, y, z, ry, rz]) => {
-      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.5, 10), logM);
-      log.rotation.set(Math.PI / 2, ry, rz);
-      log.position.set(x, y, z);
-      log.castShadow = true;
-      s.add(log);
-      const ember = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10), emberM);
-      ember.rotation.copy(log.rotation);
-      ember.position.set(x, y, z - 0.2);
-      s.add(ember);
-    });
-    const flameT = flameTexture();
-    for (let i = 0; i < 6; i++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, color: new THREE.Color(1.5, 0.75, 0.3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      const base = new THREE.Vector3(-0.1 + i * 0.04, 0.08, 0.06 + (i % 2) * 0.05);
-      const h = 0.09 + (i % 3) * 0.035;
-      sp.scale.set(h * 0.5, h, 1);
-      sp.center.set(0.5, 0.05);
-      sp.position.copy(base);
-      s.add(sp);
-      this.flames.push({ s: sp, phase: i * 1.7, base, h });
-    }
+    // --- the chulha (shared with chapter 3), with the kadhai on it
+    this.chulha = buildChulha(t);
+    const mud = this.chulha.mudM.map!;
+    s.add(this.chulha.group);
 
     // --- the kadhai: black iron with two loop handles, on the chulha
     const iron = new THREE.MeshStandardMaterial({ color: '#2a2622', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide });
@@ -298,12 +220,7 @@ export class GheeScene extends LiveScene {
     this.gheeMat.uniforms.uT.value = p * 14;
     this.lump.scale.setScalar(Math.max(0.001, 1 - melt * 1.05));
     // flames and steam move with the scroll
-    for (const f of this.flames) {
-      const w = Math.sin(p * 60 + f.phase) * 0.5 + 0.5;
-      f.s.scale.set(f.h * (0.45 + 0.1 * w), f.h * (0.85 + 0.3 * w), 1);
-      f.s.position.set(f.base.x + Math.sin(p * 37 + f.phase) * 0.01, f.base.y, f.base.z);
-    }
-    this.fire.intensity = 2.3 + Math.sin(p * 53) * 0.35;
+    animateChulha(this.chulha, p);
     for (const st of this.steam) {
       const life = (st.phase + p * 3) % 1;
       st.s.position.set(st.x + Math.sin(life * 4 + st.phase * 9) * 0.04, GHEE_Y + 0.05 + life * 0.55, st.z);
