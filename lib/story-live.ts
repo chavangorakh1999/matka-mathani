@@ -104,6 +104,20 @@ export abstract class LiveScene implements LiveChapter {
   /** Sets up the scene for progress p on a target of this aspect (camera, anything scroll-driven). */
   protected abstract update(p: number, aspect: number): void;
 
+  /**
+   * The scenes frame their shots for 16:9. On a tall screen (a phone) the same vertical view leaves a
+   * sliver of the shot, so the view opens until at least half the desktop's width shows (vertical view
+   * at most 75 degrees). Runs after every update, so a scene's own camera work stays as it is.
+   */
+  private fitTall(aspect: number) {
+    const cam = this.camera as THREE.PerspectiveCamera;
+    const want = (16 / 9) * 0.5; // horizontal tan, relative to the vertical tan, a 16:9 frame gives at half width
+    if (aspect >= want) return;
+    const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * (want / aspect);
+    cam.fov = Math.min(75, THREE.MathUtils.radToDeg(2 * Math.atan(t)));
+    cam.updateProjectionMatrix();
+  }
+
   private targets(w: number, h: number) {
     if (this.out && this.size.width === w && this.size.height === h) return;
     this.hdr?.dispose();
@@ -121,6 +135,7 @@ export abstract class LiveScene implements LiveChapter {
     if (key !== this.key) {
       this.key = key;
       this.update(p, w / h);
+      this.fitTall(w / h);
       const prev = renderer.getRenderTarget();
       renderer.setRenderTarget(this.hdr);
       renderer.clear();
