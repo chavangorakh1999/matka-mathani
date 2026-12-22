@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { FrameStore } from './frame-store';
 import { MilkPour } from './pour3d';
 import { GheePour } from './ghee3d';
+import { createLive, type LiveChapter, type LiveKind } from './story-live';
 
 export type GLTransition = 'fade' | 'milk' | 'smoke' | 'swirl' | 'gold';
 const KIND: Record<GLTransition, number> = { fade: 0, milk: 1, smoke: 2, swirl: 3, gold: 4 };
@@ -34,6 +35,8 @@ export type GLChapter = {
   pour?: { model: string; mouth: [number, number]; mouthWidth: number };
   /** The 3D ghee pour into a jar, played in front of this chapter's softened last frame. */
   gheePour?: boolean;
+  /** Draw this chapter from a live 3D scene (lib/story-live.ts) instead of its frames; frames are the fallback. */
+  live?: LiveKind;
 };
 
 /** What the stage shows this frame, from storyState(). */
@@ -199,6 +202,10 @@ export class StoryGL {
   private pour: MilkPour | null = null;
   private ghee: GheePour | null = null;
   private lastDraw = performance.now();
+  // Live 3D chapters: the scene once ready, its loading promise, and chapters whose scene failed (they use frames).
+  private lives: (LiveChapter | null)[] = [];
+  private livePending: (Promise<void> | undefined)[] = [];
+  private liveDead = new Set<number>();
   private onPointer = (e: PointerEvent) => {
     this.mouseTarget.set((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
     this.dirty = true;
@@ -265,9 +272,42 @@ export class StoryGL {
     this.resize();
   }
 
-  /** Queues a chapter's frames; resolves when its first, coarse pass is in (see FrameStore). */
+  /**
+   * Queues a chapter's frames; resolves when its first, coarse pass is in (see FrameStore). A live
+   * chapter loads and warms its 3D scene instead; if that fails, it falls back to its frames.
+   */
   load(index: number, onProgress: (loaded: number, total: number) => void = () => {}) {
+    const kind = this.chapters[index].live;
+    if (kind && !this.liveDead.has(index)) {
+      this.livePending[index] ??= createLive(kind, this.renderer, (f) => onProgress(Math.round(f * 100), 100))
+        .then((l) => {
+          if (this.cancelled) return l.dispose();
+          this.lives[index] = l;
+          this.dirty = true;
+          (window as Window & { __mmLive?: unknown[] }).__mmLive = this.lives; // for headless checks
+        })
+        .catch((e) => {
+          console.warn('Live chapter failed, using its frames:', e);
+          this.liveDead.add(index);
+          this.dirty = true;
+          return this.frames.load(index, onProgress);
+        });
+      return this.livePending[index]!;
+    }
     return this.frames.load(index, onProgress);
+  }
+
+  private isLive(ch: number) {
+    return Boolean(this.chapters[ch].live) && !this.liveDead.has(ch);
+  }
+
+  /** A live chapter's texture size: its frame box in device pixels (at most 1.25x, 1920 px wide). */
+  private liveSize(ch: number) {
+    const W = this.canvas.clientWidth || window.innerWidth;
+    const H = this.canvas.clientHeight || window.innerHeight;
+    const boxW = Math.max(W, H * this.chapters[ch].boxAspect);
+    const s = Math.min(window.devicePixelRatio || 1, 1.25, 1920 / boxW, 1920 / H);
+    return { w: Math.round(boxW * s), h: Math.round(H * s) };
   }
 
   resize() {
@@ -334,7 +374,7 @@ export class StoryGL {
   }
 
   /** Screen (0..1) to image-uv and to box-uv affine maps, matching the CSS scene box and cover fit. */
-  private maps(ch: number, drift: number, img: ImageBitmap | null) {
+  private maps(ch: number, drift: number, img: { width: number; height: number } | null) {
     const { boxAspect, focusX } = this.chapters[ch];
     const W = this.canvas.clientWidth || window.innerWidth;
     const H = this.canvas.clientHeight || window.innerHeight;
@@ -375,6 +415,21 @@ export class StoryGL {
     u.uTime.value = (performance.now() - this.start) / 1000;
 
     const side = (ch: number, frame: number, drift: number, s0: Slot, s1: Slot, t0: string, t1: string, blendU: string, mapU: string, boxU: string) => {
+      if (this.isLive(ch)) {
+        // Live 3D: the scene renders into its own texture (only when the progress or size changed);
+        // until it is ready the chapter shows the stage colour.
+        const live = this.lives[ch];
+        const { w, h } = this.liveSize(ch);
+        const count = this.chapters[ch].count;
+        const tex = live ? live.render(this.renderer, Math.min(1, Math.max(0, count > 1 ? frame / (count - 1) : 0)), w, h) : this.blank;
+        (u[t0] as { value: THREE.Texture }).value = tex;
+        (u[t1] as { value: THREE.Texture }).value = tex;
+        u[blendU].value = 0;
+        const { map, box } = this.maps(ch, drift, live ? live.size : { width: w, height: h });
+        (u[mapU].value as THREE.Vector4).set(map[0], map[1], map[2], map[3]);
+        (u[boxU].value as THREE.Vector4).set(box[0], box[1], box[2], box[3]);
+        return;
+      }
       // A chapter that is on screen before its turn in the queue (a jump via the nav) loads now.
       this.frames.load(ch, undefined, true);
       const i = Math.floor(frame);
@@ -390,7 +445,7 @@ export class StoryGL {
       (u[mapU].value as THREE.Vector4).set(map[0], map[1], map[2], map[3]);
       (u[boxU].value as THREE.Vector4).set(box[0], box[1], box[2], box[3]);
     };
-    this.frames.want(v.b !== v.a ? [{ ch: v.a, frame: v.frameA }, { ch: v.b, frame: v.frameB }] : [{ ch: v.a, frame: v.frameA }]);
+    this.frames.want((v.b !== v.a ? [{ ch: v.a, frame: v.frameA }, { ch: v.b, frame: v.frameB }] : [{ ch: v.a, frame: v.frameA }]).filter((w) => !this.isLive(w.ch)));
     side(v.a, v.frameA, v.driftA, this.slots[0], this.slots[1], 'uA0', 'uA1', 'uABlend', 'uAMap', 'uABox');
     if (v.b !== v.a) side(v.b, v.frameB, v.driftB, this.slots[2], this.slots[3], 'uB0', 'uB1', 'uBBlend', 'uBMap', 'uBBox');
     else {
@@ -452,6 +507,7 @@ export class StoryGL {
     this.blank.dispose();
     this.pour?.dispose();
     this.ghee?.dispose();
+    this.lives.forEach((l) => l?.dispose());
     this.material.dispose();
     this.renderer.dispose();
   }

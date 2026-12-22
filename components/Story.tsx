@@ -12,6 +12,7 @@ import { SKETCHES, type SketchKind } from '@/lib/scene-sketches';
 import { BRIDGE_SVG, applyBridge, splitFrame, type Bridge } from '@/lib/bridges';
 // The WebGL stage (three.js and the pours) loads on demand, out of the page's first bundle.
 import type { StoryGL, GLTransition, GLView } from '@/lib/story-gl';
+import type { LiveKind } from '@/lib/story-live';
 import { useLoadReport } from './LoadProgress';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -20,6 +21,10 @@ export type ChapterField = 'dawn' | 'milk' | 'clay' | 'night' | 'lime' | 'butter
 
 // The vector pours (lib/bridges.ts) looked flat next to the painted video; the 3D pour replaces them.
 const DRAWN_BRIDGES = false;
+
+// Live 3D chapters are built but not yet the default: chapter 1's video has Gauri waking up, the 3D
+// scene has her standing still until her rigged model arrives. Switch on per visit with `?live`.
+const liveChaptersOn = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('live');
 
 export type StoryChapter = {
   field: ChapterField;
@@ -48,6 +53,12 @@ export type StoryChapter = {
   pour3d?: { model: string; mouth: [number, number]; mouthWidth: number };
   /** Play the 3D ghee pour into the jar over this chapter's `outro`, in front of its softened last frame. */
   gheePour3d?: boolean;
+  /**
+   * Draw the chapter as a live 3D scene (lib/story-live.ts) instead of its frames, which stay as the
+   * fallback (no WebGL, reduced motion, or a scene that fails to load). Off unless the address has
+   * `?live` (LIVE_CHAPTERS below), until the 3D scenes have their animations.
+   */
+  live?: LiveKind;
   ghostWord: string;
   eyebrow: string;
   titleLines: string[];
@@ -111,6 +122,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
   const { report, finish } = useLoadReport();
   const [desktop, setDesktop] = useState<boolean | null>(null);
   const [reduced, setReduced] = useState(false);
+  const [liveOn, setLiveOn] = useState(false);
 
   const lengths = chapters.map((c) => c.length);
   const seams = chapters.map((c) => c.seam);
@@ -121,6 +133,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
     setDesktop(mq.matches);
     const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setReduced(isReduced);
+    setLiveOn(!isReduced && liveChaptersOn());
     // The WebGL stage needs every chapter to have frames; otherwise the 2D canvases draw the story.
     setGl(!isReduced && chapters.every((c) => c.frames) && webglSupported());
     const onChange = () => setDesktop(mq.matches);
@@ -152,6 +165,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
             transition: c.transition ?? 'fade',
             pour: c.pour3d,
             gheePour: c.gheePour3d,
+            live: liveOn ? c.live : undefined,
           };
         }),
         cssVar('--scene-base') || '#1c120b',
@@ -173,7 +187,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
     };
     // chapters is static page data
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [desktop, gl, report, finish]);
+  }, [desktop, gl, report, finish, liveOn]);
 
   // 2D fallback: chapter 1 first (it drives the preloader), then the rest one after another.
   useEffect(() => {
@@ -358,7 +372,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
             ambient: glRef.current ? null : ambientRef.current,
             scrim: scrimRef.current,
           },
-          chapters.map((c) => c.callouts),
+          chapters.map((c) => (liveOn && c.live ? undefined : c.callouts)),
         );
         particlesRef.current?.setWeights(particleWeights(st, chapters.map((c) => c.particles)));
       };
@@ -372,7 +386,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
       });
       render(trigger.progress);
     },
-    { scope: sectionRef, dependencies: [reduced, total, gl] },
+    { scope: sectionRef, dependencies: [reduced, total, gl, liveOn] },
   );
 
   // Reduced motion: each chapter as its own still screen with its text.
@@ -466,7 +480,7 @@ export function Story({ id, label, chapters, exitField }: Props) {
               }}
               className="story-mark-set"
             >
-              {c.callouts?.map((co) => (
+              {(liveOn && c.live ? undefined : c.callouts)?.map((co) => (
                 <div
                   key={co.label}
                   className={`callout is-${co.side ?? 'right'}`}

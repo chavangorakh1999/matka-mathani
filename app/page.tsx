@@ -33,6 +33,8 @@ const chapters: StoryChapter[] = [
       { x: 0.86, y: 0.8, label: 'Bachhda, abhi neend mein', at: 0.5, side: 'left' },
     ],
     particles: 'dust',
+    // The 3D gaushala (lib/live/dawn.ts), shown with ?live until Gauri's animated model arrives.
+    live: 'dawn',
     length: 3.2,
   },
   {
