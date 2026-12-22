@@ -13,6 +13,7 @@ import { BasketDrawer } from '@/components/BasketDrawer';
 import { BasketFlightMount } from '@/components/BasketFlightMount';
 import { LabReport } from '@/components/sections/LabReport';
 import { Process } from '@/components/sections/Process';
+import { VillageHero } from '@/components/sections/VillageHero';
 
 const chapters: StoryChapter[] = [
   {
@@ -161,6 +162,7 @@ export default function Home() {
           </a>
           <SiteHeader />
           <main id="top">
+            <VillageHero />
             <Story id="story" label="How our dairy is made" chapters={chapters} exitField="clay" />
             <Process />
             <Shop />

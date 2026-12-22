@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/frames/:path*', headers: [{ key: 'Cache-Control', value: longCache }] },
       { source: '/models/:path*', headers: [{ key: 'Cache-Control', value: longCache }] },
+      { source: '/hero/:path*', headers: [{ key: 'Cache-Control', value: longCache }] },
     ];
   },
 };

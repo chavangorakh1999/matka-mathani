@@ -41,6 +41,11 @@ export function afterLoadingScreen(fn: () => void) {
 
 /** Every model the page uses after the loading screen, in the order the visitor meets them. */
 export const MODEL_ORDER = [
+  // The opening 3D village (components/three/VillageScene.tsx): first, it is the first thing seen.
+  '/hero/set.glb',
+  '/hero/house.glb',
+  '/models/gauri.glb',
+  '/hero/tree-front.glb',
   // The bucket, ladle and ghee jar are loaded by the pours themselves (afterLoadingScreen).
   '/models/mathani.glb', // section 01, beside the heading
   '/models/rack.glb', // section 02, the shelf
@@ -49,8 +54,7 @@ export const MODEL_ORDER = [
   '/models/chaas-bottle.glb',
   '/models/ghee-dolchi.glb',
   '/models/paneer-board.glb',
-  '/models/wicker-basket.glb', // add to basket
-  '/models/gauri.glb', // the closing band
+  '/models/wicker-basket.glb', // add to basket (Gauri, for the closing band, is already in from the hero)
 ];
 
 /**
