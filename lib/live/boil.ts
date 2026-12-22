@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { LiveScene } from '../story-live';
-import { animateChulha, buildChulha, buildKitchen, CHULHA_H, coveredMatka, lathe, loadKitchenTextures, worldPositions, type KitchenTextures } from './kitchen';
+import { animateChulha, buildChulha, buildKitchen, CHULHA_H, coveredMatka, lathe, loadKitchenTextures, mutedMaterial, worldPositions, type KitchenTextures } from './kitchen';
 
 const HANDI_SCALE = 1.6; // the real-size handi (234 mm across) as a big milk handi (~37 cm)
 const MOUTH_BOX = { x: 0.522, y: 0.478, width: 0.155 }; // must match chapter 3's pour3d in app/page.tsx
@@ -87,10 +87,7 @@ export class BoilScene extends LiveScene {
       if (!m.isMesh) return;
       m.castShadow = m.receiveShadow = true;
       // the raw texture is a bright orange; a used handi is a duller, darker terracotta
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
-      mat.color.setRGB(0.42, 0.33, 0.3);
-      mat.roughness = 0.92;
-      m.material = mat;
+      m.material = mutedMaterial(m.material as THREE.Material, [0.6, 0.5, 0.45], 0.5);
     });
     s.add(holder);
     holder.updateMatrixWorld(true);

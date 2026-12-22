@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { LiveScene } from '../story-live';
-import { buildKitchen, loadKitchenTextures, worldPositions, type KitchenTextures } from './kitchen';
+import { buildKitchen, loadKitchenTextures, mutedMaterial, worldPositions, type KitchenTextures } from './kitchen';
 
 const MATKA_SCALE = 2.6; // the real-size handi (180 mm tall) as a bilona matka (~47 cm)
 const MATHANI_H = 1.05; // metres, carved head at the bottom
@@ -45,7 +45,8 @@ export class ChurnScene extends LiveScene {
   private pullTex!: THREE.Texture;
   // Nearly level, as in the video: the post stands upright, the mathani's top and the window show.
   private from = { pos: new THREE.Vector3(0.3, 0.98, 2.45), target: new THREE.Vector3(0.18, 0.76, 0) };
-  private to = { pos: new THREE.Vector3(0.16, 1.02, 1.8), target: new THREE.Vector3(0.1, 0.68, 0) };
+  // ...then rises and leans in to look down into the curd, where the makkhan gathers.
+  private to = { pos: new THREE.Vector3(0.12, 1.32, 1.5), target: new THREE.Vector3(0.04, 0.46, 0) };
 
   constructor() {
     super();
@@ -102,10 +103,7 @@ export class ChurnScene extends LiveScene {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       m.castShadow = m.receiveShadow = true;
-      const mat = (m.material as THREE.MeshStandardMaterial).clone();
-      mat.color.setRGB(0.42, 0.33, 0.3);
-      mat.roughness = 0.92;
-      m.material = mat;
+      m.material = mutedMaterial(m.material as THREE.Material, [0.62, 0.52, 0.46], 0.5);
     });
     s.add(pot);
     pot.updateMatrixWorld(true);
@@ -132,17 +130,20 @@ export class ChurnScene extends LiveScene {
           float r = length(vP);
           float a = atan(vP.y, vP.x) + uAngle * (1.2 - r); // the surface swirls with the mathani, faster near it
           vec2 q = vec2(cos(a), sin(a)) * r;
-          vec3 curd = vec3(0.95, 0.93, 0.86);
-          vec3 c = curd * (0.92 + 0.08 * n(q * 9.0));
+          vec3 curd = vec3(0.74, 0.74, 0.69); // churned curd thinning to chaas: greyer, wet
+          vec3 c = curd * (0.9 + 0.1 * n(q * 9.0));
           // makkhan: soft pale-yellow lumps, more and nearer the shaft as uButter rises
           float lump = n(q * 7.0 + 4.0) * 0.6 + n(q * 15.0) * 0.4;
           float near = 1.0 - smoothstep(0.2, 0.95, r);
-          float b = smoothstep(0.62 - uButter * 0.32, 0.7 - uButter * 0.3, lump + near * uButter * 0.35) * smoothstep(0.0, 0.15, uButter);
-          c = mix(c, vec3(0.99, 0.95, 0.78), b);
-          c *= 1.0 - 0.1 * b * smoothstep(0.7, 0.9, n(q * 15.0 + 2.0)); // lumps catch shadow on one side
+          float b = smoothstep(0.7 - uButter * 0.14, 0.76 - uButter * 0.12, lump + near * uButter * 0.12) * smoothstep(0.0, 0.15, uButter);
+          vec3 butter = vec3(1.0, 0.95, 0.8) * (0.9 + 0.1 * n(q * 22.0));
+          c = mix(c, butter, b);
+          // each lump: lit on top, a soft shadow on its lower edge where it sits in the chaas
+          float edge = smoothstep(0.0, 0.25, b) * (1.0 - smoothstep(0.25, 0.7, b));
+          c *= 1.0 - 0.28 * edge;
           c = mix(c, vec3(1.0), 0.25 * smoothstep(0.85, 1.0, r) * step(0.8, n(q * 30.0))); // froth at the wall
           c *= 1.0 - 0.2 * smoothstep(0.82, 1.0, r); // the rim's shadow
-          gl_FragColor = vec4(c, 1.0);
+          gl_FragColor = vec4(c * 0.82, 1.0); // unlit: keep it under white so the grade doesn't wash it out
         }`,
     });
     const curd = new THREE.Mesh(new THREE.CircleGeometry(rimR * 0.82, 64), this.curdMat);
@@ -156,9 +157,7 @@ export class ChurnScene extends LiveScene {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = mesh.receiveShadow = true;
-      const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-      mat.color.setRGB(0.62, 0.5, 0.42); // seasoned wood, not the model's bright orange
-      mesh.material = mat;
+      mesh.material = mutedMaterial(mesh.material as THREE.Material, [0.8, 0.66, 0.54], 0.45); // seasoned wood, not bright orange
     });
     const mb = new THREE.Box3().setFromObject(m);
     const k = MATHANI_H / (mb.max.y - mb.min.y);

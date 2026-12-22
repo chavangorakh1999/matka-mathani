@@ -5,6 +5,23 @@
 
 import * as THREE from 'three';
 
+/** Tones a Tripo texture down: desaturated toward grey by `keep` (0..1 colour kept) and darkened by `tint`.
+ *  Tinting alone only darkens the raw neon orange of the clay; it has to lose colour too. */
+export function mutedMaterial(src: THREE.Material, tint: [number, number, number], keep = 0.55) {
+  const mat = (src as THREE.MeshStandardMaterial).clone();
+  mat.color.setRGB(...tint);
+  mat.roughness = 0.92;
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, ${keep.toFixed(2)});`,
+    );
+  };
+  mat.customProgramCacheKey = () => `muted${keep}`;
+  return mat;
+}
+
 export const lathe = (pts: [number, number][], segs = 64) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
 
 export type KitchenTextures = Record<'plaster' | 'plasterN' | 'mud' | 'wood' | 'woodN' | 'weave' | 'tree', THREE.Texture>;
