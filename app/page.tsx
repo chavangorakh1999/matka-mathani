@@ -114,6 +114,7 @@ const chapters: StoryChapter[] = [
     field: 'butter',
     // Gemini video, 1280x720, hands only. Phones crop around the matka and the churner.
     frames: { desktop: '/frames/ch5-desktop/frame_{n}.webp', mobile: '/frames/ch5-mobile/frame_{n}.webp', count: 120, mobileFocusX: 0.55 },
+    live: 'churn', // the kitchen churn in 3D (lib/live/churn.ts), with ?live
     callouts: [
       { x: 0.55, y: 0.24, label: 'Lakdi ki mathani', at: 0.12 },
       { x: 0.6, y: 0.6, label: 'Upar aata makkhan', at: 0.45 },
