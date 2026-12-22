@@ -17,6 +17,7 @@ import { animateChulha, buildChulha, buildKitchen, CHULHA_H, coveredMatka, lathe
 const HANDI_SCALE = 1.6; // the real-size handi (234 mm across) as a big milk handi (~37 cm)
 const MOUTH_BOX = { x: 0.522, y: 0.478, width: 0.155 }; // must match chapter 3's pour3d in app/page.tsx
 const HFOV = 58;
+const ELEV_DEG = 4; // nearly level, so the wall, window and shelf show above the pot
 
 export class BoilScene extends LiveScene {
   private phone = typeof window !== 'undefined' && window.innerWidth < 768;
@@ -52,7 +53,7 @@ export class BoilScene extends LiveScene {
   private build(t: KitchenTextures, handi: THREE.Object3D, bucket: THREE.Object3D) {
     const s = this.scene;
     s.background = new THREE.Color('#1a0f08');
-    const { skyMat, plaster, brass, woodM } = buildKitchen(s, t);
+    const { skyMat, plaster, brass, woodM } = buildKitchen(s, t, { drop: 0.42 }); // window and shelf into the low shot
     skyMat.uniforms.uDawn.value = 0.85; // sunrise outside
     plaster.color.setRGB(0.95, 0.68, 0.5);
 
@@ -117,7 +118,7 @@ export class BoilScene extends LiveScene {
           vec3 milk = vec3(0.97, 0.95, 0.9);
           vec3 malai = vec3(0.86, 0.66, 0.38);
           float wr = fbm(vP * 4.0 + vec2(0.0, uT * 0.04));
-          float skin = smoothstep(0.3, 0.6, wr + uSkin * 0.8 - 0.3) * min(1.0, uSkin * 1.4);
+          float skin = smoothstep(0.25, 0.55, wr + uSkin * 0.9 - 0.3) * min(1.0, uSkin * 1.6);
           vec3 c = mix(milk, malai, skin);
           float fold = abs(fbm(vP * 11.0 + 3.0) - 0.5);
           c *= 1.0 - 0.22 * smoothstep(0.08, 0.0, fold) * skin; // wrinkles in the skin
@@ -207,7 +208,7 @@ export class BoilScene extends LiveScene {
     // distance for the mouth (its outer lip, ~rim diameter) to be MOUTH_BOX.width of the box across
     const mouthW = this.rimR * 2;
     const dist = mouthW / (MOUTH_BOX.width * 2 * Math.tan(hf / 2));
-    const elev = THREE.MathUtils.degToRad(15);
+    const elev = THREE.MathUtils.degToRad(ELEV_DEG);
     const M = this.mouth;
     const pos = new THREE.Vector3(M.x + dist * 0.12, M.y + Math.sin(elev) * dist, M.z + Math.cos(elev) * dist);
     const cam = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vf), aspect, 0.02, 40);
@@ -230,8 +231,8 @@ export class BoilScene extends LiveScene {
     this.from.pos.copy(pos);
     this.from.target.copy(target);
     // a slow push-in: three quarters of the way, a little higher, so the malai shows
-    this.to.pos.copy(pos).sub(M).multiplyScalar(0.78).add(M);
-    this.to.pos.y += 0.12;
+    this.to.pos.copy(pos).sub(M).multiplyScalar(0.72).add(M);
+    this.to.pos.y += 0.42; // rises to look down onto the malai
     this.to.target.copy(target).lerp(M, 0.35);
   }
 

@@ -35,7 +35,9 @@ export function loadKitchenTextures(tl: THREE.TextureLoader): Promise<KitchenTex
  * Builds the room into scene s. The window's sky shader takes `uDawn` (0 = night with a crescent moon,
  * 1 = morning). Returns the materials and helpers the scenes reuse.
  */
-export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
+export function buildKitchen(s: THREE.Scene, t: KitchenTextures, opts: { drop?: number } = {}) {
+  // `drop` lowers the window, border, shelf and plate (metres) for a lower camera (chapter 3)
+  const D = opts.drop ?? 0;
   // --- room: mud floor, plaster back wall with a barred window on the left, a painted border
   const plaster = new THREE.MeshStandardMaterial({ map: t.plaster, normalMap: t.plasterN, color: new THREE.Color(0.72, 0.47, 0.34), roughness: 0.95 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), new THREE.MeshStandardMaterial({ map: t.mud, color: new THREE.Color(1.15, 0.82, 0.6), roughness: 1 }));
@@ -44,7 +46,7 @@ export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
   floor.receiveShadow = true;
   s.add(floor);
   const WZ = -1.0; // back wall plane: the matka stands a metre in front of it
-  const win = { x0: -1.75, x1: -0.85, y0: 0.95, y1: 1.95 };
+  const win = { x0: -1.75, x1: -0.85, y0: 0.95 - D, y1: 1.95 - D };
   const wallPart = (x0: number, x1: number, y0: number, y1: number) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.25), plaster);
     m.position.set((x0 + x1) / 2, (y0 + y1) / 2, WZ - 0.125);
@@ -87,11 +89,11 @@ export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
       }`,
   });
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), skyMat);
-  sky.position.set(cx - 0.6, 1.6, WZ - 2.6);
+  sky.position.set(cx - 0.6, 1.6 - D, WZ - 2.6);
   s.add(sky);
   t.tree.colorSpace = THREE.SRGBColorSpace;
   const treeCard = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 3.2), new THREE.MeshBasicMaterial({ map: t.tree, alphaTest: 0.5, color: '#2a3a30' }));
-  treeCard.position.set(cx - 0.9, 1.0, WZ - 2.2);
+  treeCard.position.set(cx - 0.9, 1.0 - D, WZ - 2.2);
   treeCard.name = 'window-tree';
   s.add(treeCard);
   // painted white border along the wall (a mandana-like scallop and dots)
@@ -119,17 +121,17 @@ export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
   bt.wrapS = THREE.RepeatWrapping;
   bt.repeat.set(4, 1);
   const border = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.11), new THREE.MeshStandardMaterial({ map: bt, transparent: true, roughness: 0.9 }));
-  border.position.set(0, 0.82, WZ + 0.004);
+  border.position.set(0, 0.82 - D, WZ + 0.004);
   border.receiveShadow = true;
   s.add(border);
 
   // --- shelf with brass pots, a woven plate on the wall
   // Partly matte: a fully metallic surface has nothing to reflect in this dark room and reads black.
   const brass = new THREE.MeshStandardMaterial({ color: '#d6a54a', metalness: 0.55, roughness: 0.38 });
-  frame(1.3, 0.05, 0.7, 1.55, WZ + 0.14);
+  frame(1.3, 0.05, 0.7, 1.55 - D, WZ + 0.14);
   for (const x of [0.2, 1.2]) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.2), woodM);
-    b.position.set(x, 1.43, WZ + 0.1);
+    b.position.set(x, 1.43 - D, WZ + 0.1);
     s.add(b);
   }
   const pots: [number, [number, number][]][] = [
@@ -140,12 +142,12 @@ export function buildKitchen(s: THREE.Scene, t: KitchenTextures) {
   ];
   for (const [x, prof] of pots) {
     const m = new THREE.Mesh(lathe(prof, 40), brass);
-    m.position.set(x, 1.575, WZ + 0.14);
+    m.position.set(x, 1.575 - D, WZ + 0.14);
     m.castShadow = true;
     s.add(m);
   }
   const plate = new THREE.Mesh(new THREE.CircleGeometry(0.32, 48), new THREE.MeshStandardMaterial({ map: t.weave, color: '#d8b880', roughness: 1 }));
-  plate.position.set(-0.35, 1.7, WZ + 0.01);
+  plate.position.set(-0.35, 1.7 - D, WZ + 0.01);
   s.add(plate);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.018, 8, 64), new THREE.MeshStandardMaterial({ color: '#9a7446', roughness: 1 }));
   rim.position.copy(plate.position);
