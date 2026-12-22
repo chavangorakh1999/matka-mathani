@@ -419,6 +419,7 @@ export class StoryGL {
         // Live 3D: the scene renders into its own texture (only when the progress or size changed);
         // until it is ready the chapter shows the stage colour.
         const live = this.lives[ch];
+        if (!live) void this.load(ch); // on screen before its turn: start now (no-op if already loading)
         const { w, h } = this.liveSize(ch);
         const count = this.chapters[ch].count;
         const tex = live ? live.render(this.renderer, Math.min(1, Math.max(0, count > 1 ? frame / (count - 1) : 0)), w, h) : this.blank;

@@ -129,3 +129,28 @@ Approximate real-world sizes so the models sit at the right scale against each o
 | ghee-pour-stream.glb | 250 long, 12 thick | |
 | wicker-basket.glb | 280 diameter, 160 tall, 300 with handle | |
 | gauri.glb | 1300 tall at the shoulder, 2100 long, 600 wide | |
+
+## Characters and hands for the live 3D chapters
+
+These are for the story chapters rebuilt as live 3D (`lib/live/`). Generate in Tripo (image to 3D), then rig in Tripo where noted and export **GLB with animations**. Same style as Gauri: *stylised realistic 3D character render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, whole body visible, no text, no shadow.* People appear only as hands and arms (site rule), never a face.
+
+**Rigging rule of thumb:** generate characters in a neutral standing pose: legs straight and a little apart, all four hooves on the ground, head level, mouth closed, ears out to the sides, tail hanging clear of the legs. Rigging tools place joints far more reliably from that pose than from a walking or turned one.
+
+**gauri-rigged.glb** (from the existing `gauri.glb`, or its original full-quality Tripo file): rig as a four-legged animal and add whichever four-legged animations Tripo offers. Chapter 1 needs her waking: head down or lying, lifting the head, turning to look at the camera; also idle (breathing, tail flick, ear flick), walk, and grazing (head down). Real size about 2.2 m nose to tail, 1.4 m at the shoulder.
+
+**calf.glb** (chapter 2: the calf drinks first)
+```
+A young Indian calf (bachhda), a few weeks old, the same brown-and-white patched coat as an adult Gir-style cow, soft big eyes, small budding horns, long legs, a thin red cord with a tiny brass bell around the neck, standing in a neutral pose with straight legs slightly apart, head level, mouth closed, tail hanging clear of the legs. Stylised realistic 3D character render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, whole body visible, no text, no shadow.
+```
+Rig like Gauri; animations: idle, walk, head down (to drink), tail flick. Real size about 1.1 m long, 0.8 m at the shoulder.
+
+**hands-milking.glb** (chapter 2: the milking, hands only)
+```
+A pair of a woman's forearms and hands, warm brown skin, thin red and gold glass bangles on both wrists, the edge of a printed cotton sleeve at the elbows, both hands held forward and slightly curled as if gently gripping, palms facing each other, cut cleanly just above the elbows, no body, no face, no shoulders. Stylised realistic 3D render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, whole object visible, no text, no shadow.
+```
+No rig needed: the scene moves the pair as a whole and alternates the two hands. Real size about 0.45 m elbow to fingertip.
+
+**hands-churning.glb** (chapter 5: pulling the mathani's rope, hands only)
+```
+A pair of a woman's forearms and hands, warm brown skin, thin red and gold glass bangles, the edge of a printed cotton sleeve at the elbows, each hand closed around a thick jute rope held horizontally between them, cut cleanly just above the elbows, no body, no face. Stylised realistic 3D render, soft clay-like surfaces, warm natural tones, gentle studio light, plain light grey background, centred, whole object visible, no text, no shadow.
+```

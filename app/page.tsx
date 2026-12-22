@@ -93,6 +93,8 @@ const chapters: StoryChapter[] = [
       { x: 0.83, y: 0.66, label: 'Diya, subah tak', at: 0.4, side: 'left' },
     ],
     particles: 'dust',
+    // The night kitchen in 3D (lib/live/curd.ts), shown with ?live.
+    live: 'curd',
     ghostWord: 'Dahi',
     eyebrow: 'Chapter 04 · Setting the curd',
     titleLines: ['Ek raat'],
