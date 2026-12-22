@@ -136,6 +136,8 @@ const chapters: StoryChapter[] = [
     // The ghee is ladled into a jar in front of the softened last frame, then the shop opens.
     outro: { kind: 'pour-ghee', share: 0.5 },
     gheePour3d: true,
+    // The morning kitchen in 3D (lib/live/ghee.ts), shown with ?live; the ghee pour plays over it as over the video.
+    live: 'ghee',
     callouts: [
       { x: 0.6, y: 0.5, label: 'Makkhan, ghee banta hua', at: 0.1, until: 0.45 },
       { x: 0.58, y: 0.88, label: 'Dheemi aanch, ghanton tak', at: 0.25, until: 0.48 },
