@@ -109,6 +109,8 @@ Video sources are 1280x720 (desktop) and 720x1280 (mobile), shown full height, s
 - `lib/frame-sequence.ts`: loads a numbered WebP sequence and draws frames on a canvas with cover scaling.
 - `prototype/`: a dependency-free copy of the page that loads the app's own `tokens.css` and `globals.css` and a generated JS copy of `lib/story-timeline.ts`, for checking layouts without installing anything (`python3 -m http.server 8765` from the repo root, open /prototype/).
 
+Preview on GitHub Pages: `scripts/deploy-pages.sh` builds a static export (`PAGES_BASE=/matka-mathani` switches `next.config.ts` to `output: 'export'` with that `basePath`; Pages sends no headers, so the cache rules apply only to `next start`), prefixes the root-relative asset strings (`'/models/'`, `'/frames/'`, `'/hero/'`, `'/live/'`, `'/products/'`) in the built files, and force-pushes `out/` to the `gh-pages` branch: https://chavangorakh1999.github.io/matka-mathani/ (Pages must be set once to deploy from `gh-pages`). Add `?live` for the live chapters and `?fps` for `components/FpsMeter.tsx`, a corner readout of frames per second, the worst frame in each second, DPR and the GPU name, for checking real devices.
+
 The app installs, type-checks, lints, tests and builds (`npm install && npm run lint && npm test && npm run build && npm start`; tests are `tests/*.test.ts` on Node's built-in runner, lint is ESLint 9 flat config in `eslint.config.mjs`) and was checked in headless Chromium with software WebGL. The `prototype/` copy predates the WebGL stage and still draws with 2D canvases.
 
 ## Status
